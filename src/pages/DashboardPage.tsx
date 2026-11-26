@@ -16,6 +16,7 @@ import type { AppReportPin, AppReportStatus } from '@/components/AppReportsLayer
 // ── Live app reports (GEODHA mobile app) ─────────────────────────────────────
 import { useFetchReports } from '@/hooks/useFetchReports';
 import { initializeAuth } from '@/lib/firebase';
+import { reportsService } from '@/services/reportsService';
 import type { Report } from '@/services/reportsService';
 import { formatDistanceToNow, format, differenceInCalendarDays } from 'date-fns';
 import { ThumbsUp } from 'lucide-react';
@@ -516,7 +517,7 @@ function TestimonialsCarousel({ testimonials, onShowWard }: {
 function BeforeAfterPhoto({ src, label, after }: { src: string; label: string; after?: boolean }) {
   return (
     <figure className="relative">
-      <img src={src} alt={label} loading="lazy" className="w-full aspect-[4/5] object-cover bg-gray-100" />
+      <img src={src} alt={label} loading="lazy" decoding="async" className="w-full aspect-[4/5] object-cover bg-gray-100" />
       <figcaption className={`absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 text-white ${
         after ? 'bg-green-700' : 'bg-gray-900/75'
       }`}>
@@ -526,19 +527,63 @@ function BeforeAfterPhoto({ src, label, after }: { src: string; label: string; a
   );
 }
 
-function BeforeAfterCarousel({ reports, onOpenReport }: {
-  reports:      Report[];
-  onOpenReport: (reportId: string) => void;
-}) {
-  const trackRef = useRef<HTMLDivElement>(null);
+const BEFORE_AFTER_MAX   = 12; // random picks per visit
+const BEFORE_AFTER_BATCH = 4;  // cards rendered at a time
 
-  const items = useMemo(() => reports
-    .filter((r) => r.id && r.photos?.[0] && afterPhoto(r) && !isInPunjab(r))
-    .sort((a, b) =>
-      (toDate(b.resolution?.resolvedAt)?.getTime() ?? 0) - (toDate(a.resolution?.resolvedAt)?.getTime() ?? 0)),
-  [reports]);
+function shuffled<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
 
-  if (items.length === 0) return null;
+function BeforeAfterCarousel({ onOpenReport }: { onOpenReport: (report: Report) => void }) {
+  const sectionRef  = useRef<HTMLElement>(null);
+  const trackRef    = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [near,  setNear]  = useState(false);
+  // undefined = not fetched yet / loading
+  const [items, setItems] = useState<Report[] | undefined>(undefined);
+  const [shown, setShown] = useState(BEFORE_AFTER_BATCH);
+
+  // Don't fetch anything until the section is about to scroll into view.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || near) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
+  // Small dedicated query (resolved only), independent of the map's full fetch.
+  useEffect(() => {
+    if (!near) return;
+    let cancelled = false;
+    reportsService.getResolvedReports()
+      .then((rs) => {
+        if (cancelled) return;
+        const eligible = rs.filter((r) => r.id && r.photos?.[0] && afterPhoto(r) && !isInPunjab(r));
+        setItems(shuffled(eligible).slice(0, BEFORE_AFTER_MAX));
+      })
+      .catch((err) => { console.error('Before/after reports failed to load:', err); if (!cancelled) setItems([]); });
+    return () => { cancelled = true; };
+  }, [near]);
+
+  // Render more cards as the user scrolls toward the end of the track.
+  useEffect(() => {
+    const root = trackRef.current, target = sentinelRef.current;
+    if (!root || !target || !items || shown >= items.length) return;
+    const io = new IntersectionObserver(
+      ([e]) => { if (e.isIntersecting) setShown((n) => Math.min(n + BEFORE_AFTER_BATCH, items.length)); },
+      { root, rootMargin: '0px 400px 0px 0px' },
+    );
+    io.observe(target);
+    return () => io.disconnect();
+  }, [items, shown]);
+
+  if (items && items.length === 0) return null;
 
   const scrollBy = (dir: 1 | -1) => {
     const el = trackRef.current;
@@ -546,7 +591,7 @@ function BeforeAfterCarousel({ reports, onOpenReport }: {
   };
 
   return (
-    <section className="px-4 sm:px-6 pt-5 pb-6 border-t border-gray-100" aria-labelledby="before-after-heading">
+    <section ref={sectionRef} className="px-4 sm:px-6 pt-5 pb-6 border-t border-gray-100" aria-labelledby="before-after-heading">
       <div className="flex items-end justify-between gap-3 mb-3">
         <div>
           <h2 id="before-after-heading" className="text-lg font-bold text-gray-900" style={{ fontFamily: "'Archivo', sans-serif" }}>
@@ -570,12 +615,18 @@ function BeforeAfterCarousel({ reports, onOpenReport }: {
         ref={trackRef}
         className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-px-4 sm:scroll-px-0"
       >
-        {items.map((r) => {
+        {!items && Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="shrink-0 w-[85%] sm:w-[360px] rounded-xl border border-gray-100 overflow-hidden animate-pulse" aria-hidden>
+            <div className="w-full aspect-[8/5] bg-gray-100" />
+            <div className="h-12 bg-gray-50" />
+          </div>
+        ))}
+        {items?.slice(0, shown).map((r) => {
           const cleanedOn = toDate(r.resolution?.resolvedAt);
           return (
             <button
               key={r.id}
-              onClick={() => { onOpenReport(r.id!); trackEvent('before_after_tap', { report_id: r.id! }); }}
+              onClick={() => { onOpenReport(r); trackEvent('before_after_tap', { report_id: r.id! }); }}
               className="snap-start shrink-0 w-[85%] sm:w-[360px] text-left rounded-xl border border-green-200 overflow-hidden bg-white hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-gray-400"
             >
               <div className="grid grid-cols-2 gap-0.5 bg-gray-200">
@@ -592,6 +643,7 @@ function BeforeAfterCarousel({ reports, onOpenReport }: {
             </button>
           );
         })}
+        {items && shown < items.length && <div ref={sentinelRef} className="shrink-0 w-px" aria-hidden />}
       </div>
     </section>
   );
@@ -1072,11 +1124,15 @@ const DashboardPage = () => {
     if (!fullscreen) mapAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const openReport = (report: Report) => {
+    setSelectedReport(report);
+    setSheetOpen(true);
+  };
+
   const handleReportSelect = (reportId: string) => {
     const report = appReports.find((r) => r.id === reportId);
     if (!report) return;
-    setSelectedReport(report);
-    setSheetOpen(true);
+    openReport(report);
     trackEvent('report_pin_tap', { report_id: reportId, category: report.category });
   };
 
@@ -1289,9 +1345,7 @@ const DashboardPage = () => {
 
         <CityReportStats />
 
-        {authReady && !reportsLoading && (
-          <BeforeAfterCarousel reports={appReports} onOpenReport={handleReportSelect} />
-        )}
+        <BeforeAfterCarousel onOpenReport={openReport} />
 
         <TestimonialsCarousel testimonials={testimonials} onShowWard={showWardFromTestimonial} />
 

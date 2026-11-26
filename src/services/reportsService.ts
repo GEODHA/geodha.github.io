@@ -241,6 +241,17 @@ export default class ReportsService {
     }
   }
 
+  /**
+   * Resolved reports only. Equality filter with no orderBy, so it needs no
+   * composite index and returns a small slice of the collection.
+   */
+  async getResolvedReports(): Promise<Report[]> {
+    await ensureAuth();
+    const q = query(this.reportsCollection, where('status', '==', 'resolved'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map((d) => transformToReport(d.id, d.data()));
+  }
+
   async getReportById(reportId: string): Promise<Report | null> {
     try {
       await ensureAuth();
