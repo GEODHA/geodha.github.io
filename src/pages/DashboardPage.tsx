@@ -30,6 +30,7 @@ import {
 } from '@/lib/bbmp';
 import type { BbmpWardFeature } from '@/lib/bbmp';
 import { trackEvent } from '@/lib/analytics';
+import { afterPhoto, isInPunjab, toDate } from '@/lib/reportFields';
 
 // ── Firebase hooks ────────────────────────────────────────────────────────────
 import { useTestimonialsDB } from '@/hooks/useTestimonialsDB';
@@ -509,6 +510,93 @@ function TestimonialsCarousel({ testimonials, onShowWard }: {
   );
 }
 
+// ── Before / after cleanup carousel ──────────────────────────────────────────
+// Resolved reports that carry a cleanup ("after") photo, newest cleanup first.
+
+function BeforeAfterPhoto({ src, label, after }: { src: string; label: string; after?: boolean }) {
+  return (
+    <figure className="relative">
+      <img src={src} alt={label} loading="lazy" className="w-full aspect-[4/5] object-cover bg-gray-100" />
+      <figcaption className={`absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 text-white ${
+        after ? 'bg-green-700' : 'bg-gray-900/75'
+      }`}>
+        {label}
+      </figcaption>
+    </figure>
+  );
+}
+
+function BeforeAfterCarousel({ reports, onOpenReport }: {
+  reports:      Report[];
+  onOpenReport: (reportId: string) => void;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+
+  const items = useMemo(() => reports
+    .filter((r) => r.id && r.photos?.[0] && afterPhoto(r) && !isInPunjab(r))
+    .sort((a, b) =>
+      (toDate(b.resolution?.resolvedAt)?.getTime() ?? 0) - (toDate(a.resolution?.resolvedAt)?.getTime() ?? 0)),
+  [reports]);
+
+  if (items.length === 0) return null;
+
+  const scrollBy = (dir: 1 | -1) => {
+    const el = trackRef.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
+  };
+
+  return (
+    <section className="px-4 sm:px-6 pt-5 pb-6 border-t border-gray-100" aria-labelledby="before-after-heading">
+      <div className="flex items-end justify-between gap-3 mb-3">
+        <div>
+          <h2 id="before-after-heading" className="text-lg font-bold text-gray-900" style={{ fontFamily: "'Archivo', sans-serif" }}>
+            Before &amp; after
+          </h2>
+          <p className="text-xs text-gray-500">
+            Spots residents reported and later confirmed cleaned, with photos. Tap one for the full report.
+          </p>
+        </div>
+        <div className="hidden sm:flex items-center gap-1 shrink-0">
+          <button onClick={() => scrollBy(-1)} className="p-2 rounded-full border border-gray-200 hover:bg-gray-50" aria-label="Previous cleanups">
+            <ChevronLeft className="h-4 w-4 text-gray-600" />
+          </button>
+          <button onClick={() => scrollBy(1)} className="p-2 rounded-full border border-gray-200 hover:bg-gray-50" aria-label="Next cleanups">
+            <ChevronRight className="h-4 w-4 text-gray-600" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={trackRef}
+        className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 scroll-px-4 sm:scroll-px-0"
+      >
+        {items.map((r) => {
+          const cleanedOn = toDate(r.resolution?.resolvedAt);
+          return (
+            <button
+              key={r.id}
+              onClick={() => { onOpenReport(r.id!); trackEvent('before_after_tap', { report_id: r.id! }); }}
+              className="snap-start shrink-0 w-[85%] sm:w-[360px] text-left rounded-xl border border-green-200 overflow-hidden bg-white hover:shadow-md transition-shadow focus:outline-none focus:ring-2 focus:ring-gray-400"
+            >
+              <div className="grid grid-cols-2 gap-0.5 bg-gray-200">
+                <BeforeAfterPhoto src={r.photos[0]} label="Before" />
+                <BeforeAfterPhoto src={afterPhoto(r)!} label="After" after />
+              </div>
+              <div className="px-3 py-2.5 bg-green-50">
+                <p className="text-sm font-bold text-gray-800 truncate">{r.title}</p>
+                <p className="text-[11px] text-gray-500 truncate">
+                  {cleanedOn ? `Cleaned ${format(cleanedOn, 'd MMM yyyy')}` : 'Cleaned'}
+                  {r.location?.address ? ` · ${r.location.address}` : ''}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 // ── GBA / Sahaaya complaint status card ──────────────────────────────────────
 // Red by default (open/in-progress), yellow once GBA marks it closed (pending
 // user confirmation), green once the user has verified it resolved.
@@ -586,12 +674,16 @@ function ComplaintStatusCard({ report }: { report: Report }) {
 function ReportSheet({ report, onClose }: { report: Report; onClose: () => void }) {
   const [lightbox, setLightbox] = useState<{ idx: number } | null>(null);
   const photos = report.status !== 'archived' ? report.photos : [];
+  const after  = afterPhoto(report);
+  const cleanedOn = toDate(report.resolution?.resolvedAt);
+  // Lightbox pages through the report photos, then the cleanup photo.
+  const lightboxImages = after ? [...photos, after] : photos;
   const statusColor = APP_REPORT_STATUS_COLORS[report.status as AppReportStatus] ?? APP_REPORT_STATUS_COLORS.pending;
 
   return (
     <>
-      {lightbox && photos.length > 0 && (
-        <ImageLightbox images={photos} initialIndex={lightbox.idx} onClose={() => setLightbox(null)} />
+      {lightbox && lightboxImages.length > 0 && (
+        <ImageLightbox images={lightboxImages} initialIndex={lightbox.idx} onClose={() => setLightbox(null)} />
       )}
 
       <div className="flex flex-col">
@@ -626,6 +718,7 @@ function ReportSheet({ report, onClose }: { report: Report; onClose: () => void 
           {/* Photos */}
           {photos.length > 0 ? (
             <section className="px-5 pt-4 pb-2">
+              {after && <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500 mb-1.5">Before</p>}
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {photos.map((src, i) => (
                   <button
@@ -647,6 +740,22 @@ function ReportSheet({ report, onClose }: { report: Report; onClose: () => void 
               </div>
             </section>
           ) : null}
+
+          {/* After (cleanup) photo — resolved reports only */}
+          {after && (
+            <section className="px-5 pt-3 pb-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-green-700 mb-1.5">
+                After{cleanedOn ? ` · cleaned ${format(cleanedOn, 'd MMM yyyy')}` : ''}
+              </p>
+              <button
+                onClick={() => setLightbox({ idx: photos.length })}
+                className="rounded-lg overflow-hidden border-2 border-green-300 hover:border-green-500 transition-colors focus:outline-none focus:ring-2 focus:ring-green-400"
+                aria-label="View cleanup photo"
+              >
+                <img src={after} alt="After cleanup" className="h-28 w-28 object-cover" loading="lazy" />
+              </button>
+            </section>
+          )}
 
           {/* Description */}
           {report.description && (
@@ -1179,6 +1288,10 @@ const DashboardPage = () => {
         </div>
 
         <CityReportStats />
+
+        {authReady && !reportsLoading && (
+          <BeforeAfterCarousel reports={appReports} onOpenReport={handleReportSelect} />
+        )}
 
         <TestimonialsCarousel testimonials={testimonials} onShowWard={showWardFromTestimonial} />
 
