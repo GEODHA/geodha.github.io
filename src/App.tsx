@@ -58,6 +58,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/guide2':      'BWG Disposal Guidelines — GEODHA',
   '/volunteer':   'Volunteer for Cleanups — GEODHA',
   '/jalandhar':   'Jalandhar Garbage Map — GEODHA',
+  '/dashboard/bscc-1':  'Padmanabhanagara Ward Dashboard — GEODHA',
   '/dashboard/bscc-31': 'Kasavanahalli Ward Dashboard — GEODHA',
 };
 

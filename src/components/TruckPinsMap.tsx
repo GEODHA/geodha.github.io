@@ -100,9 +100,21 @@ function PinsLayer({ data, labels }: { data: TruckMapPins; labels: TruckPinsMapL
   return null;
 }
 
-const TruckPinsMap = ({ data, labels }: { data: TruckMapPins; labels: TruckPinsMapLabels }) => {
+interface Props {
+  data:      TruckMapPins;
+  labels:    TruckPinsMapLabels;
+  /** Area to fit, when it isn't `data.boundary`. */
+  area?:     L.LatLngBounds;
+  /** Extra layers under the pins, e.g. ward outlines. */
+  children?: React.ReactNode;
+}
+
+const TruckPinsMap = ({ data, labels, area, children }: Props) => {
   const hasBoundary = data.boundary.length > 2;
-  const bounds = useMemo(() => (hasBoundary ? L.latLngBounds(data.boundary) : null), [data.boundary, hasBoundary]);
+  const bounds = useMemo(
+    () => area ?? (hasBoundary ? L.latLngBounds(data.boundary) : null),
+    [area, data.boundary, hasBoundary],
+  );
   const maxBounds = useMemo(() => bounds?.pad(0.5), [bounds]);
 
   return (
@@ -128,6 +140,7 @@ const TruckPinsMap = ({ data, labels }: { data: TruckMapPins; labels: TruckPinsM
           }}
         />
       )}
+      {children}
       {bounds && <MapFitLimit bounds={bounds} maxBounds={maxBounds} />}
       <PinsLayer data={data} labels={labels} />
     </MapContainer>

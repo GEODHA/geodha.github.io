@@ -191,28 +191,46 @@ export interface TruckMapPins {
  */
 export async function fetchTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
   try {
-    const snap = await getDoc(doc(db, TRUCK_MAP_PINS_COL, wardKey));
-    const v = snap.data();
-    if (!v || typeof v.dateKey !== 'string' || !Array.isArray(v.pins) || !Array.isArray(v.boundary)) return null;
-    return {
-      dateKey:    v.dateKey,
-      streakDays: v.streakDays ?? 4,
-      boundary:   v.boundary
-        .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
-        .map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]),
-      pins: v.pins
-        .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
-        .map((p: Record<string, unknown>) => ({
-          lat:        p.lat as number,
-          lng:        p.lng as number,
-          status:     p.status === 'collected' ? 'collected' : 'missed',
-          label:      typeof p.label === 'string' ? p.label : '',
-          missedDays: typeof p.missedDays === 'number' ? p.missedDays : 0,
-        })),
-    };
+    return await readTruckMapPins(wardKey);
   } catch {
     return null;
   }
+}
+
+/**
+ * Pins of several wards as one map, for the newest day any of them has. Wards
+ * with nothing published are skipped; null when none has. `boundary` is empty.
+ * Throws if Firestore can't be reached, so callers can show an error state.
+ */
+export async function fetchAreaTruckMapPins(wardKeys: string[]): Promise<TruckMapPins | null> {
+  const wards = (await Promise.all(wardKeys.map(readTruckMapPins))).filter((w): w is TruckMapPins => w != null);
+  if (wards.length === 0) return null;
+  const dateKey = wards.map((w) => w.dateKey).sort().at(-1)!;
+  const latest  = wards.filter((w) => w.dateKey === dateKey);
+  return { dateKey, streakDays: latest[0].streakDays, boundary: [], pins: latest.flatMap((w) => w.pins) };
+}
+
+/** One ward's pins document; null if missing or malformed, throws if unreadable. */
+async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
+  const snap = await getDoc(doc(db, TRUCK_MAP_PINS_COL, wardKey));
+  const v = snap.data();
+  if (!v || typeof v.dateKey !== 'string' || !Array.isArray(v.pins) || !Array.isArray(v.boundary)) return null;
+  return {
+    dateKey:    v.dateKey,
+    streakDays: v.streakDays ?? 4,
+    boundary:   v.boundary
+      .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
+      .map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]),
+    pins: v.pins
+      .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
+      .map((p: Record<string, unknown>) => ({
+        lat:        p.lat as number,
+        lng:        p.lng as number,
+        status:     p.status === 'collected' ? 'collected' : 'missed',
+        label:      typeof p.label === 'string' ? p.label : '',
+        missedDays: typeof p.missedDays === 'number' ? p.missedDays : 0,
+      })),
+  };
 }
 
 // ── Shared types ──────────────────────────────────────────────────────────────

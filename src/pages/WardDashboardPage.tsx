@@ -10,6 +10,10 @@
 // • Blackspots — live GEODHA app reports focused on the ward, with neighbouring
 //   wards for context: the ward's waste report numbers (daily snapshot from
 //   geodha_public_stats/reports), a map, and a carousel of large spots.
+//
+// A dashboard with an `area` (e.g. bscc-1, Padmanabhanagara) covers all the GBA
+// wards a former BBMP ward was split into: both tabs merge those wards and show
+// maps only, without numbers, day picker or PNGs (the backend's are per ward).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -30,12 +34,12 @@ import WetWasteCampaign from '@/components/WetWasteCampaign';
 import MapFitLimit from '@/components/MapFitLimit';
 import { ReportDialog } from '@/components/ReportCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchTruckMaps, fetchTruckMapPins, fetchReportStats } from '@/services/geodhaService';
-import type { TruckMapDay } from '@/services/geodhaService';
+import { fetchTruckMaps, fetchTruckMapPins, fetchAreaTruckMapPins, fetchReportStats } from '@/services/geodhaService';
+import type { TruckMapDay, TruckMapPins } from '@/services/geodhaService';
 import { reportsService } from '@/services/reportsService';
 import type { Report } from '@/services/reportsService';
 import { WARD_DASHBOARDS } from '@/config/wardDashboards';
-import type { WardDashboard } from '@/config/wardDashboards';
+import type { WardArea, WardDashboard } from '@/config/wardDashboards';
 import { CORPORATIONS } from '@/config/gba';
 import { WARD_FEATURES, WARD_PROPS, featureBounds, pointInRing } from '@/lib/geo';
 import type { WardBoundaryFeature } from '@/lib/geo';
@@ -48,6 +52,9 @@ import { cn } from '@/lib/utils';
 
 type Tab = 'wet-waste' | 'blackspots';
 
+const OLD_WARD_COLOR = '#7c3aed';
+const NO_PINS: TruckMapPins = { dateKey: '', streakDays: 4, boundary: [], pins: [] };
+
 const ARCHIVO = { fontFamily: "'Archivo', sans-serif" };
 
 /** Today's date in Bengaluru as YYYY-MM-DD (en-CA formats ISO-style). */
@@ -58,6 +65,16 @@ const dayDate = (dateKey: string) => new Date(`${dateKey}T00:00:00Z`);
 
 const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+const wardFeature = (wardNum: number) => WARD_FEATURES.find((f) => f.properties.ward_num === wardNum)!;
+
+/** The GBA wards a dashboard covers: its own, plus its area's others. */
+const coveredFeatures = (config: WardDashboard) =>
+  [config.wardNum, ...(config.area?.otherWards ?? []).map((w) => w.wardNum)].map(wardFeature);
+
+/** Bounds around all the given features. */
+const boundsOf = (features: GeoJSON.Feature[]) =>
+  features.map((f) => featureBounds(f.geometry)!).reduce((all, b) => all.extend(b));
 
 const WardDashboardPage = () => {
   const { slug = '' } = useParams();
@@ -125,8 +142,11 @@ function WardDashboardView({ slug, config }: { slug: string; config: WardDashboa
       </section>
 
       <section className="container max-w-3xl mt-5" role="tabpanel">
+        {config.area && <AreaIntro config={config} area={config.area} />}
         {tab === 'wet-waste'
-          ? <WetWasteTab slug={slug} config={config} wardName={wardName} />
+          ? config.area
+            ? <AreaWetWasteTab config={config} area={config.area} />
+            : <WetWasteTab slug={slug} config={config} wardName={wardName} />
           : <BlackspotsTab slug={slug} config={config} wardName={wardName} />}
       </section>
 
@@ -148,6 +168,142 @@ function WardDashboardView({ slug, config }: { slug: string; config: WardDashboa
         </div>
       </section>
     </main>
+  );
+}
+
+// ── Former BBMP ward area (several GBA wards) ────────────────────────────────
+
+/** Which GBA wards the page covers and why, and that tracking is just starting. */
+function AreaIntro({ config, area }: { config: WardDashboard; area: WardArea }) {
+  const { t, locale } = useI18n();
+  const wards = [{ wardNum: config.wardNum, nameHi: config.nameHi }, ...area.otherWards];
+  return (
+    <div className="mb-6 rounded-2xl border-2 border-ink bg-tint-yellow p-4 sm:p-5">
+      <p className="font-extrabold">{t.truckMap.areaStarted}</p>
+      <p className="mt-1 text-sm text-foreground/75">{t.truckMap.areaStartedBody}</p>
+      <p className="mt-3 text-sm text-foreground/75">{t.truckMap.areaNote(wards.length)}</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {wards.map(({ wardNum, nameHi }) => {
+          const p = WARD_PROPS[wardNum];
+          return (
+            <li key={wardNum} className="rounded-full border-2 border-ink bg-paper px-3 py-1 text-xs font-bold">
+              {locale === 'kn' ? p.ward_name_kn : locale === 'hi' ? nameHi : p.ward_name} · {t.truckMap.ward} {p.ward_id}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Outlines of the covered GBA wards (dashed) and the former BBMP ward (solid). */
+function AreaOutlines({ config, area }: { config: WardDashboard; area: WardArea }) {
+  const { locale } = useI18n();
+  const wards = useMemo<GeoJSON.FeatureCollection>(
+    () => ({ type: 'FeatureCollection', features: coveredFeatures(config) }),
+    [config],
+  );
+  return (
+    <>
+      <GeoJSON
+        data={area.bbmpWard}
+        interactive={false}
+        style={{ color: OLD_WARD_COLOR, weight: 5, opacity: 0.45, fillOpacity: 0 }}
+      />
+      <GeoJSON
+        key={locale}
+        data={wards}
+        onEachFeature={(f, layer) => {
+          const p = f.properties as WardBoundaryFeature['properties'];
+          layer.bindTooltip(locale === 'kn' ? p.ward_name_kn : p.ward_name, { sticky: true });
+        }}
+        style={{ color: TRUCK_PIN_COLORS.boundary, weight: 2.5, dashArray: '6 6', fillColor: TRUCK_PIN_COLORS.boundary, fillOpacity: 0.05 }}
+      />
+    </>
+  );
+}
+
+function AreaLegend() {
+  const { t } = useI18n();
+  return (
+    <>
+      <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendAreaWards}</span>
+      <span className="inline-flex items-center gap-1.5"><LegendLine color={OLD_WARD_COLOR} />{t.truckMap.legendOldWard}</span>
+    </>
+  );
+}
+
+/** Newest day's answers from all covered wards on one map. No counts. */
+function AreaWetWasteTab({ config, area }: { config: WardDashboard; area: WardArea }) {
+  const { t, locale } = useI18n();
+  const dl = DATE_LOCALES[locale];
+
+  const features = useMemo(() => coveredFeatures(config), [config]);
+  const bounds   = useMemo(() => boundsOf([...features, area.bbmpWard]), [features, area]);
+  const wardKeys = features.map((f) => `${f.properties.corporation}_${f.properties.ward_id}`);
+
+  const { data, isLoading, isError, refetch, isFetching } = useQuery({
+    queryKey: ['areaTruckMapPins', ...wardKeys],
+    queryFn: () => fetchAreaTruckMapPins(wardKeys),
+    retry: 1,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const pins = data ?? NO_PINS;
+
+  const pinLabels = useMemo(() => ({
+    collected:  t.truckMap.popupCollected,
+    missed:     t.truckMap.popupMissed,
+    daysInARow: t.truckMap.popupDays,
+  }), [t]);
+
+  const fmtDay = (opts: Intl.DateTimeFormatOptions) =>
+    dayDate(pins.dateKey).toLocaleDateString(dl, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', ...opts });
+
+  return (
+    <>
+      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight" style={ARCHIVO}>{t.campaign.mapTitle}</h2>
+      <p className="mt-1 text-base sm:text-lg text-foreground/75">{t.truckMap.subtitle}</p>
+
+      {pins.dateKey && (
+        <div className="mt-5">
+          <h3 className="text-xl sm:text-2xl font-extrabold" style={ARCHIVO}>{fmtDay({ weekday: 'long' })}</h3>
+          <p className="text-sm text-foreground/70 mt-0.5">{t.truckMap.snapshotNote(fmtDay({}))}</p>
+          {pins.dateKey !== todayIST() && <p className="mono-label mt-1 !text-[11px]">{t.truckMap.todayPending}</p>}
+        </div>
+      )}
+
+      {isError ? (
+        <TruckMapError onRetry={() => refetch()} retrying={isFetching} className="mt-4" />
+      ) : isLoading ? (
+        <Skeleton className="mt-4 h-[65vh] min-h-[340px] max-h-[640px] w-full rounded-2xl" />
+      ) : (
+        <>
+          {pins.pins.length === 0 && (
+            <p className="mt-4 rounded-2xl border-[3px] border-dashed border-ink/40 bg-muted px-4 py-4 text-center text-sm font-bold">
+              {t.truckMap.areaNoPins}
+            </p>
+          )}
+          <div
+            className="relative mt-4 h-[65vh] min-h-[340px] max-h-[640px] rounded-2xl border-[3px] border-ink overflow-hidden isolate"
+            style={{ boxShadow: 'var(--shadow-offset-4)' }}
+          >
+            <MapErrorBoundary>
+              <TruckPinsMap data={pins} labels={pinLabels} area={bounds}>
+                <AreaOutlines config={config} area={area} />
+              </TruckPinsMap>
+            </MapErrorBoundary>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-foreground/70">
+            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.collected} />{t.truckMap.legendCollected}</span>
+            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} />{t.truckMap.legendMissed}</span>
+            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.legendLong(pins.streakDays)}</span>
+            <AreaLegend />
+          </div>
+          <TruckMapExplainer streakDays={pins.streakDays} />
+        </>
+      )}
+    </>
   );
 }
 
@@ -221,17 +377,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
       {isLoading ? (
         <LoadingSkeleton />
       ) : isError ? (
-        <div className="rounded-2xl border-[3px] border-ink bg-tint-red px-5 py-8 text-center" style={{ boxShadow: 'var(--shadow-offset-4)' }}>
-          <AlertCircle className="h-6 w-6 mx-auto" />
-          <p className="mt-2 font-bold">{t.truckMap.loadError}</p>
-          <button
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-paper px-4 py-2 text-sm font-extrabold disabled:opacity-60"
-          >
-            <RotateCw className={cn('h-4 w-4', isFetching && 'animate-spin')} /> {t.truckMap.retry}
-          </button>
-        </div>
+        <TruckMapError onRetry={() => refetch()} retrying={isFetching} />
       ) : !day ? (
         <div className="rounded-2xl border-[3px] border-dashed border-ink/40 bg-muted px-6 py-10 text-center">
           <p className="font-extrabold">{t.truckMap.emptyTitle}</p>
@@ -364,19 +510,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
             )}
           </a>
 
-          {/* ── Explainer ────────────────────────────────────────────── */}
-          <div className="mt-8 rounded-2xl border-2 border-ink bg-paper p-4 sm:p-5">
-            <h3 className="font-extrabold">{t.truckMap.explainTitle}</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>{t.truckMap.explainDot}</li>
-              <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.collected} />{t.truckMap.explainGreen}</li>
-              <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.missed} />{t.truckMap.explainRed}</li>
-              <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.explainRing(day.streakDays)}</li>
-              <li>{t.truckMap.explainApprox}</li>
-              <li className="text-foreground/70">{t.truckMap.explainSource}</li>
-            </ul>
-            <p className="mt-3 text-[11px] text-foreground/50">{t.truckMap.credit}</p>
-          </div>
+          <TruckMapExplainer streakDays={day.streakDays} />
 
           {viewerOpen && !interactive && (
             <MapViewer day={day} alt={alt} onClose={() => setViewerOpen(false)} />
@@ -408,7 +542,7 @@ const newestFirst = (a: Report, b: Report) =>
   (toDate(b.createdAt)?.getTime() ?? 0) - (toDate(a.createdAt)?.getTime() ?? 0);
 
 /** True when [lat, lng] is inside the ward's polygon(s). */
-function inFeature([lat, lng]: [number, number], f: WardBoundaryFeature): boolean {
+function inFeature([lat, lng]: [number, number], f: GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>): boolean {
   const g = f.geometry;
   if (g.type === 'Polygon') return pointInRing(lat, lng, g.coordinates[0] as number[][]);
   return (g.coordinates as number[][][][]).some((poly) => pointInRing(lat, lng, poly[0]));
@@ -425,19 +559,18 @@ function BlackspotsTab({ slug, config, wardName }: { slug: string; config: WardD
     staleTime: 5 * 60 * 1000,
   });
 
-  const feature = useMemo(
-    () => WARD_FEATURES.find((f) => f.properties.ward_num === config.wardNum)!,
-    [config.wardNum],
-  );
-  const wardBounds = useMemo(() => featureBounds(feature.geometry)!, [feature]);
+  const features = useMemo(() => coveredFeatures(config), [config]);
+  // Everything that counts as "in the ward", including the old BBMP ward's edges.
+  const scope = useMemo(() => (config.area ? [...features, config.area.bbmpWard] : features), [config.area, features]);
+  const wardBounds = useMemo(() => boundsOf(scope), [scope]);
   // Initial view: the ward plus a little margin. Reports and neighbouring
   // ward outlines cover a wider area so panning out shows what's around.
   const viewBounds = useMemo(() => wardBounds.pad(0.08), [wardBounds]);
   const area       = useMemo(() => wardBounds.pad(0.5), [wardBounds]);
   const neighbours = useMemo<GeoJSON.FeatureCollection>(() => ({
     type: 'FeatureCollection',
-    features: WARD_FEATURES.filter((f) => f !== feature && featureBounds(f.geometry)?.intersects(area)),
-  }), [feature, area]);
+    features: WARD_FEATURES.filter((f) => !features.includes(f) && featureBounds(f.geometry)?.intersects(area)),
+  }), [features, area]);
 
   const nearby = useMemo(
     () => allReports
@@ -448,7 +581,7 @@ function BlackspotsTab({ slug, config, wardName }: { slug: string; config: WardD
       .sort(newestFirst),
     [allReports, area],
   );
-  const inWard = useMemo(() => nearby.filter((r) => inFeature(reportLatLng(r)!, feature)), [nearby, feature]);
+  const inWard = useMemo(() => nearby.filter((r) => scope.some((f) => inFeature(reportLatLng(r)!, f))), [nearby, scope]);
 
   const largeReports = useMemo(
     () => inWard.filter((r) => reportSize(r) === 'large' && r.photos?.[0]).slice(0, CAROUSEL_LIMIT),
@@ -489,7 +622,7 @@ function BlackspotsTab({ slug, config, wardName }: { slug: string; config: WardD
 
   return (
     <>
-      <WardReportStats config={config} wardName={wardName} />
+      {!config.area && <WardReportStats config={config} wardName={wardName} />}
 
       {/* ── Map ──────────────────────────────────────────────────────── */}
       <div ref={mapRef}>
@@ -512,11 +645,15 @@ function BlackspotsTab({ slug, config, wardName }: { slug: string; config: WardD
                 onEachFeature={onEachNeighbour}
                 style={{ color: '#374151', weight: 1.5, opacity: 0.7, fillOpacity: 0 }}
               />
-              <GeoJSON
-                data={feature}
-                interactive={false}
-                style={{ color: TRUCK_PIN_COLORS.boundary, weight: 3, dashArray: '6 6', fillColor: TRUCK_PIN_COLORS.boundary, fillOpacity: 0.05 }}
-              />
+              {config.area ? (
+                <AreaOutlines config={config} area={config.area} />
+              ) : (
+                <GeoJSON
+                  data={features[0]}
+                  interactive={false}
+                  style={{ color: TRUCK_PIN_COLORS.boundary, weight: 3, dashArray: '6 6', fillColor: TRUCK_PIN_COLORS.boundary, fillOpacity: 0.05 }}
+                />
+              )}
               <MapFitLimit bounds={viewBounds} maxBounds={area} />
             </CityReportsMap>
           </MapErrorBoundary>
@@ -535,17 +672,19 @@ function BlackspotsTab({ slug, config, wardName }: { slug: string; config: WardD
         <span className="inline-flex items-center gap-1.5"><LegendDot color={STATUS_COLORS.pending} />{t.truckMap.bsPending}</span>
         <span className="inline-flex items-center gap-1.5"><LegendDot color={STATUS_COLORS.closed} />{t.truckMap.bsClosed}</span>
         <span className="inline-flex items-center gap-1.5"><LegendDot color={STATUS_COLORS.resolved} />{t.truckMap.bsResolved}</span>
-        <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendBoundary}</span>
+        {config.area
+          ? <AreaLegend />
+          : <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendBoundary}</span>}
         <span className="inline-flex items-center gap-1.5"><LegendLine color="#374151" />{t.truckMap.legendNeighbours}</span>
       </div>
-      <p className="mt-1.5 text-xs text-foreground/60">{t.truckMap.bsMapLive}</p>
+      <p className="mt-1.5 text-xs text-foreground/60">{config.area ? t.truckMap.areaMapLive : t.truckMap.bsMapLive}</p>
 
       {/* ── Large spots carousel ─────────────────────────────────────── */}
       <div className="mt-10">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4" style={ARCHIVO}>{t.truckMap.bsLargeTitle}</h2>
         {largeReports.length === 0 ? (
           <div className="rounded-2xl border-[3px] border-dashed border-ink/40 bg-muted px-6 py-10 text-center">
-            {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : <p className="mono-label">{t.truckMap.bsLargeEmpty}</p>}
+            {isLoading ? <Loader2 className="h-5 w-5 animate-spin mx-auto" /> : <p className="mono-label">{config.area ? t.truckMap.areaLargeEmpty : t.truckMap.bsLargeEmpty}</p>}
           </div>
         ) : (
           <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 [scrollbar-width:thin]">
@@ -650,6 +789,41 @@ function LegendDot({ color, ringed }: { color: string; ringed?: boolean }) {
 
 function LegendLine({ color, dashed }: { color: string; dashed?: boolean }) {
   return <span className="inline-block w-5 shrink-0" style={{ borderTop: `2.5px ${dashed ? 'dashed' : 'solid'} ${color}` }} />;
+}
+
+function TruckMapError({ onRetry, retrying, className }: { onRetry: () => void; retrying: boolean; className?: string }) {
+  const { t } = useI18n();
+  return (
+    <div className={cn('rounded-2xl border-[3px] border-ink bg-tint-red px-5 py-8 text-center', className)} style={{ boxShadow: 'var(--shadow-offset-4)' }}>
+      <AlertCircle className="h-6 w-6 mx-auto" />
+      <p className="mt-2 font-bold">{t.truckMap.loadError}</p>
+      <button
+        onClick={onRetry}
+        disabled={retrying}
+        className="mt-4 inline-flex items-center gap-2 rounded-full border-2 border-ink bg-paper px-4 py-2 text-sm font-extrabold disabled:opacity-60"
+      >
+        <RotateCw className={cn('h-4 w-4', retrying && 'animate-spin')} /> {t.truckMap.retry}
+      </button>
+    </div>
+  );
+}
+
+function TruckMapExplainer({ streakDays }: { streakDays: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="mt-8 rounded-2xl border-2 border-ink bg-paper p-4 sm:p-5">
+      <h3 className="font-extrabold">{t.truckMap.explainTitle}</h3>
+      <ul className="mt-3 space-y-2 text-sm">
+        <li>{t.truckMap.explainDot}</li>
+        <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.collected} />{t.truckMap.explainGreen}</li>
+        <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.missed} />{t.truckMap.explainRed}</li>
+        <li className="flex items-start gap-2"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.explainRing(streakDays)}</li>
+        <li>{t.truckMap.explainApprox}</li>
+        <li className="text-foreground/70">{t.truckMap.explainSource}</li>
+      </ul>
+      <p className="mt-3 text-[11px] text-foreground/50">{t.truckMap.credit}</p>
+    </div>
+  );
 }
 
 function LoadingSkeleton() {
