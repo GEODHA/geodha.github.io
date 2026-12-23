@@ -11,8 +11,9 @@ import type { WardCampaign } from './wardCampaigns';
 
 /**
  * Several GBA wards tracked together because they were one BBMP ward, so
- * residents may still go by the old ward's limits. The page then merges the
- * wards' reports and shows maps only, no numbers.
+ * residents may still go by the old ward's limits. The page then covers all of
+ * them and shows maps only, no numbers. The backend must list the same wards as
+ * `extraWards` of this one in MAP_WARDS, so its pickup map includes them.
  */
 export interface WardArea {
   /** The other GBA wards covered, besides the dashboard's own. */

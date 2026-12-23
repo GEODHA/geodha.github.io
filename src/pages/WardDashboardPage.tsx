@@ -12,8 +12,9 @@
 //   geodha_public_stats/reports), a map, and a carousel of large spots.
 //
 // A dashboard with an `area` (e.g. bscc-1, Padmanabhanagara) covers all the GBA
-// wards a former BBMP ward was split into: both tabs merge those wards and show
-// maps only, without numbers, day picker or PNGs (the backend's are per ward).
+// wards a former BBMP ward was split into, which the backend publishes as one map
+// under the dashboard's own ward key. Maps only: no numbers, day picker or PNGs
+// (the PNGs have counts in their header).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,7 +35,7 @@ import WetWasteCampaign from '@/components/WetWasteCampaign';
 import MapFitLimit from '@/components/MapFitLimit';
 import { ReportDialog } from '@/components/ReportCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchTruckMaps, fetchTruckMapPins, fetchAreaTruckMapPins, fetchReportStats } from '@/services/geodhaService';
+import { fetchTruckMaps, fetchTruckMapPins, readTruckMapPins, fetchReportStats } from '@/services/geodhaService';
 import type { TruckMapDay, TruckMapPins } from '@/services/geodhaService';
 import { reportsService } from '@/services/reportsService';
 import type { Report } from '@/services/reportsService';
@@ -233,23 +234,23 @@ function AreaLegend() {
   );
 }
 
-/** Newest day's answers from all covered wards on one map. No counts. */
+/** The newest day's map, published for all covered wards together. No counts. */
 function AreaWetWasteTab({ config, area }: { config: WardDashboard; area: WardArea }) {
   const { t, locale } = useI18n();
   const dl = DATE_LOCALES[locale];
 
   const features = useMemo(() => coveredFeatures(config), [config]);
   const bounds   = useMemo(() => boundsOf([...features, area.bbmpWard]), [features, area]);
-  const wardKeys = features.map((f) => `${f.properties.corporation}_${f.properties.ward_id}`);
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['areaTruckMapPins', ...wardKeys],
-    queryFn: () => fetchAreaTruckMapPins(wardKeys),
+    queryKey: ['areaTruckMapPins', config.wardKey],
+    queryFn: () => readTruckMapPins(config.wardKey),
     retry: 1,
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const pins = data ?? NO_PINS;
+  // The outlines are drawn by AreaOutlines; the document only has one ward's.
+  const pins = useMemo(() => (data ? { ...data, boundary: [] } : NO_PINS), [data]);
 
   const pinLabels = useMemo(() => ({
     collected:  t.truckMap.popupCollected,
