@@ -52,7 +52,11 @@ This isn't about blame. When a place gets cleaned, that should be just as visibl
 
 ## "India is like this. Get used to it."
 
-I've heard this many times. But Indore was ranked India's cleanest city for eight years in a row, until Navi Mumbai took the title in 2025-26. Two very different cities have now shown that it's possible.
+I've heard this many times. But Indore was ranked India's cleanest city for eight years in a row, until Navi Mumbai took the title in 2025-26.
+
+Tirumala is another example. The temple town receives 80,000 to 1 lakh pilgrims a day, and keeps up with organised sanitation zones and a complete ban on plastic, according to the [temple trust](https://news.tirumala.org/top-priority-to-hygiene-and-sanitation-in-tirumala-_-%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2%E0%B0%B2%E0%B1%8B-%E0%B0%AA%E0%B0%BE%E0%B0%B0%E0%B0%BF%E0%B0%B6%E0%B1%81%E0%B0%A6/).
+
+These are very different places, and each shows that better is possible.
 
 https://youtu.be/IfPYcfEM1Ck
 

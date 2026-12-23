@@ -42,7 +42,7 @@ Three habits help a lot:
 
 ## Learn from cities that have done it
 
-Indore, ranked India's cleanest city for eight years in a row until Navi Mumbai took the title in 2025-26, is known for sorted, door-to-door collection. Singapore combines strict rules with dependable services.
+Indore, ranked India's cleanest city for eight years in a row until Navi Mumbai took the title in 2025-26, is known for sorted, door-to-door collection. Tirumala looks after 80,000 to 1 lakh pilgrims a day with organised sanitation zones and a complete ban on plastic, according to the [temple trust](https://news.tirumala.org/top-priority-to-hygiene-and-sanitation-in-tirumala-_-%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2%E0%B0%B2%E0%B1%8B-%E0%B0%AA%E0%B0%BE%E0%B0%B0%E0%B0%BF%E0%B0%B6%E0%B1%81%E0%B0%A6/). Singapore combines strict rules with dependable services.
 
 Copying another city rarely works as it is. What carries over is the discipline: do the basics every day, and keep doing them.
 
