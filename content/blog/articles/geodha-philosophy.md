@@ -2,7 +2,7 @@
 title: The GEODHA Philosophy
 date: 2026-01-07T08:47:04.000Z
 updated: 2026-12-23T10:00:00.000Z
-summary: Government carries more of the responsibility for our cities, but nobody can fix them alone. What we believe, and what I've changed my mind about.
+summary: Individuals, organizations and governments are all about equally responsible for the challenges around us. What we believe, and what I've changed my mind about.
 cover: /blog-media/geodha-philosophy.jpg
 cover_alt: A group of people stacking their hands together
 authors:
@@ -13,11 +13,7 @@ featured: true
 panel: sun
 ---
 
-Who is responsible for the problems we see on our streets?
-
-When I was starting the project that became GEODHA, I asked people exactly that. In 12 early interviews, people spread responsibility across everyone: government, companies, community groups and individuals. Government got the largest share, about twice that of any other group. My own experience says the same. Government carries more of the responsibility, but nobody can fix this alone.
-
-It was a small group, so I don't treat it as proof. But the idea still guides us: most of the responsibility was placed on everyone together.
+During GEODHA's market research, interviewees were asked: "Who do you think is the most responsible for the challenges we see around us: individuals, organizations, or the government?" Responses varied, but tallying them showed that on average, everyone (individuals, government and organizations) is about equally responsible! Addressing societal issues requires conscious effort from all sides: individuals must practice mindful waste disposal, organizations should invest in sustainable solutions, and governments need to upgrade infrastructure.
 
 ## Change starts with self
 
@@ -52,11 +48,11 @@ This isn't about blame. When a place gets cleaned, that should be just as visibl
 
 ## "India is like this. Get used to it."
 
-I've heard this many times. But Indore was ranked India's cleanest city for eight years in a row, until Navi Mumbai took the title in 2025-26.
+I've heard this many times. But some places in India have already shown it can be different.
 
-Tirumala is another example. The temple town receives 80,000 to 1 lakh pilgrims a day, and keeps up with organised sanitation zones and a complete ban on plastic, according to the [temple trust](https://news.tirumala.org/top-priority-to-hygiene-and-sanitation-in-tirumala-_-%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2%E0%B0%B2%E0%B1%8B-%E0%B0%AA%E0%B0%BE%E0%B0%B0%E0%B0%BF%E0%B0%B6%E0%B1%81%E0%B0%A6/).
+Indore was ranked the country's cleanest city eight years in a row. Navi Mumbai holds the title now. Tirumala welcomes 80,000 to 1 lakh pilgrims a day, with [organised sanitation and a complete ban on plastic](https://news.tirumala.org/top-priority-to-hygiene-and-sanitation-in-tirumala-_-%E0%B0%A4%E0%B0%BF%E0%B0%B0%E0%B1%81%E0%B0%AE%E0%B0%B2%E0%B0%B2%E0%B1%8B-%E0%B0%AA%E0%B0%BE%E0%B0%B0%E0%B0%BF%E0%B0%B6%E0%B1%81%E0%B0%A6/).
 
-These are very different places, and each shows that better is possible.
+If they can do it, so can we.
 
 https://youtu.be/IfPYcfEM1Ck
 
