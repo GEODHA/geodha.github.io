@@ -132,16 +132,16 @@ export interface TruckMapDay {
 }
 
 /**
- * A ward's stored daily maps up to and including `until` (YYYY-MM-DD), newest
- * first. Throws if Firestore can't be reached, so callers can show an error
+ * A ward's stored daily maps, newest first; with `until` (YYYY-MM-DD), only up
+ * to and including that day. Throws if Firestore can't be reached, so callers can show an error
  * state. The query shape matches the backend's composite index (wardKey,
  * dateKey desc) — don't filter on other fields.
  */
-export async function fetchTruckMaps(wardKey: string, until: string): Promise<TruckMapDay[]> {
+export async function fetchTruckMaps(wardKey: string, until?: string): Promise<TruckMapDay[]> {
   const snap = await getDocs(query(
     collection(db, TRUCK_MAPS_COL),
     where('wardKey', '==', wardKey),
-    where('dateKey', '<=', until),
+    ...(until ? [where('dateKey', '<=', until)] : []),
     orderBy('dateKey', 'desc'),
   ));
   return snap.docs.flatMap((d) => {
@@ -205,11 +205,7 @@ export async function fetchTruckMapPins(wardKey: string): Promise<TruckMapPins |
   }
 }
 
-/**
- * Same document; null if missing or malformed, but throws if Firestore can't be
- * read, so callers can show an error state.
- */
-export async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
+async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
   const snap = await getDoc(doc(db, TRUCK_MAP_PINS_COL, wardKey));
   const v = snap.data();
   if (!v || typeof v.dateKey !== 'string' || !Array.isArray(v.pins) || !Array.isArray(v.boundary)) return null;

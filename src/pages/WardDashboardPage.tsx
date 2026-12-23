@@ -3,8 +3,8 @@
 //
 // • Wet waste pickup — published at 22:00 IST by the app backend. The newest
 //   day is an interactive map drawn from its pins (geodha_public_truck_map_pins,
-//   overwritten nightly). Campaign days up to `archiveUntil` show their stored
-//   PNG (geodha_public_truck_maps). ?day=YYYY-MM-DD picks one of those.
+//   overwritten nightly). Earlier days (up to `archiveUntil`, when set) show their
+//   stored PNG (geodha_public_truck_maps). ?day=YYYY-MM-DD picks one of those.
 //   "% collected" is hidden after `pctUntil`. Below it, the campaign summary when the ward has one.
 // • Blackspots — live GEODHA app reports focused on the ward, with neighbouring
 //   wards for context: the ward's waste report numbers (daily snapshot from
@@ -12,8 +12,8 @@
 //
 // A dashboard with an `area` (e.g. bscc-1, Padmanabhanagara) covers all the GBA
 // wards a former BBMP ward was split into, which the backend publishes as one map
-// under the dashboard's own ward key. Maps only: no numbers, day picker or PNGs
-// (the PNGs have counts in their header).
+// under the dashboard's own ward key. Same tabs, but without the numbers (stored
+// PNGs still have counts in their header).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,8 +34,8 @@ import WetWasteCampaign from '@/components/WetWasteCampaign';
 import MapFitLimit from '@/components/MapFitLimit';
 import { ReportDialog } from '@/components/ReportCard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { fetchTruckMaps, fetchTruckMapPins, readTruckMapPins, fetchReportStats } from '@/services/geodhaService';
-import type { TruckMapDay, TruckMapPins } from '@/services/geodhaService';
+import { fetchTruckMaps, fetchTruckMapPins, fetchReportStats } from '@/services/geodhaService';
+import type { TruckMapDay } from '@/services/geodhaService';
 import { reportsService } from '@/services/reportsService';
 import type { Report } from '@/services/reportsService';
 import { WARD_DASHBOARDS } from '@/config/wardDashboards';
@@ -53,9 +53,6 @@ import { cn } from '@/lib/utils';
 type Tab = 'wet-waste' | 'blackspots';
 
 const OLD_WARD_COLOR = '#7c3aed';
-const NO_PINS: TruckMapPins = {
-  dateKey: '', reports: 0, residents: 0, collected: 0, missed: 0, longMissed: 0, streakDays: 4, generatedAt: null, boundary: [], pins: [],
-};
 /** Pins older than this many days mean the nightly job has stopped, so they aren't shown as the live day. */
 const LIVE_MAX_AGE_DAYS = 3;
 
@@ -151,9 +148,7 @@ function WardDashboardView({ slug, config }: { slug: string; config: WardDashboa
       <section className="container max-w-3xl mt-5" role="tabpanel">
         {config.area && <AreaIntro config={config} area={config.area} />}
         {tab === 'wet-waste'
-          ? config.area
-            ? <AreaWetWasteTab config={config} area={config.area} />
-            : <WetWasteTab slug={slug} config={config} wardName={wardName} />
+          ? <WetWasteTab slug={slug} config={config} wardName={wardName} />
           : <BlackspotsTab slug={slug} config={config} wardName={wardName} />}
       </section>
 
@@ -240,80 +235,6 @@ function AreaLegend() {
   );
 }
 
-/** The newest day's map, published for all covered wards together. No counts. */
-function AreaWetWasteTab({ config, area }: { config: WardDashboard; area: WardArea }) {
-  const { t, locale } = useI18n();
-  const dl = DATE_LOCALES[locale];
-
-  const features = useMemo(() => coveredFeatures(config), [config]);
-  const bounds   = useMemo(() => boundsOf([...features, area.bbmpWard]), [features, area]);
-
-  const { data, isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['areaTruckMapPins', config.wardKey],
-    queryFn: () => readTruckMapPins(config.wardKey),
-    retry: 1,
-    gcTime: 0,
-    refetchOnWindowFocus: false,
-  });
-  // The outlines are drawn by AreaOutlines; the document only has one ward's.
-  const pins = useMemo(() => (data ? { ...data, boundary: [] } : NO_PINS), [data]);
-
-  const pinLabels = useMemo(() => ({
-    collected:  t.truckMap.popupCollected,
-    missed:     t.truckMap.popupMissed,
-    daysInARow: t.truckMap.popupDays,
-  }), [t]);
-
-  const fmtDay = (opts: Intl.DateTimeFormatOptions) =>
-    dayDate(pins.dateKey).toLocaleDateString(dl, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', ...opts });
-
-  return (
-    <>
-      <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight" style={ARCHIVO}>{t.campaign.mapTitle}</h2>
-      <p className="mt-1 text-base sm:text-lg text-foreground/75">{t.truckMap.subtitle}</p>
-
-      {pins.dateKey && (
-        <div className="mt-5">
-          <h3 className="text-xl sm:text-2xl font-extrabold" style={ARCHIVO}>{fmtDay({ weekday: 'long' })}</h3>
-          <p className="text-sm text-foreground/70 mt-0.5">{t.truckMap.snapshotNote(fmtDay({}))}</p>
-          {pins.dateKey !== todayIST() && <p className="mono-label mt-1 !text-[11px]">{t.truckMap.todayPending}</p>}
-        </div>
-      )}
-
-      {isError ? (
-        <TruckMapError onRetry={() => refetch()} retrying={isFetching} className="mt-4" />
-      ) : isLoading ? (
-        <Skeleton className="mt-4 h-[65vh] min-h-[340px] max-h-[640px] w-full rounded-2xl" />
-      ) : (
-        <>
-          {pins.pins.length === 0 && (
-            <p className="mt-4 rounded-2xl border-[3px] border-dashed border-ink/40 bg-muted px-4 py-4 text-center text-sm font-bold">
-              {t.truckMap.areaNoPins}
-            </p>
-          )}
-          <div
-            className="relative mt-4 h-[65vh] min-h-[340px] max-h-[640px] rounded-2xl border-[3px] border-ink overflow-hidden isolate"
-            style={{ boxShadow: 'var(--shadow-offset-4)' }}
-          >
-            <MapErrorBoundary>
-              <TruckPinsMap data={pins} labels={pinLabels} area={bounds}>
-                <AreaOutlines config={config} area={area} />
-              </TruckPinsMap>
-            </MapErrorBoundary>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-foreground/70">
-            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.collected} />{t.truckMap.legendCollected}</span>
-            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} />{t.truckMap.legendMissed}</span>
-            <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.legendLong(pins.streakDays)}</span>
-            <AreaLegend />
-          </div>
-          <TruckMapExplainer streakDays={pins.streakDays} />
-        </>
-      )}
-    </>
-  );
-}
-
 // ── Wet waste pickup tab ─────────────────────────────────────────────────────
 
 function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDashboard; wardName: string }) {
@@ -322,11 +243,10 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
 
   // Daily snapshot: fetch once per page view, never poll. Re-runs replace a
   // day's image URL, so nothing is kept past this page view.
-  const archiveUntil = config.archiveUntil ?? '';
+  const { archiveUntil, area } = config;
   const { data: archive, isLoading: archiveLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['truckMaps', config.wardKey, archiveUntil],
     queryFn: () => fetchTruckMaps(config.wardKey, archiveUntil),
-    enabled: archiveUntil !== '',
     retry: 1,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -342,13 +262,16 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
   const [searchParams, setSearchParams] = useSearchParams();
   const isLoading = archiveLoading || pinsLoading;
   // Newest first: the live day, then the stored ones.
-  const live = pins && pins.dateKey > archiveUntil && daysAgo(pins.dateKey) <= LIVE_MAX_AGE_DAYS ? pins : null;
+  const live = pins && pins.dateKey > (archiveUntil ?? '') && daysAgo(pins.dateKey) <= LIVE_MAX_AGE_DAYS ? pins : null;
   const days = useMemo<TruckMapDay[]>(() => [
     ...(live ? [{ ...live, wardKey: config.wardKey, wardName, image: null }] : []),
-    ...(archive ?? []),
+    ...(archive ?? []).filter((d) => !live || d.dateKey < live.dateKey),
   ], [live, archive, config.wardKey, wardName]);
   const day = days.find((d) => d.dateKey === searchParams.get('day')) ?? days[0];
   const livePins = day && !day.image ? live : null;
+  // For an area, the outlines come from AreaOutlines; the pins document only has one ward's.
+  const mapPins = useMemo(() => (livePins && area ? { ...livePins, boundary: [] } : livePins), [livePins, area]);
+  const areaBounds = useMemo(() => (area ? boundsOf([...coveredFeatures(config), area.bbmpWard]) : undefined), [area, config]);
 
   const pickDay = (d: TruckMapDay) => {
     setSearchParams((p) => {
@@ -373,7 +296,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
   const fmtUpdated  = (d: Date) => `${d.toLocaleString(dl, { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })} IST`;
   const fmtNum      = (n: number) => n.toLocaleString(dl);
   const pct         = (d: TruckMapDay) => (d.residents > 0 ? Math.round((d.collected / d.residents) * 100) : 0);
-  const showPct     = (d: TruckMapDay) => !config.pctUntil || d.dateKey <= config.pctUntil;
+  const showPct     = (d: TruckMapDay) => !area && !config.pctUntil || d.dateKey <= config.pctUntil;
 
   const alt = day ? t.truckMap.mapAlt(wardName, fmtAltDate(day.dateKey), day.residents, day.collected, day.missed) : '';
 
@@ -446,12 +369,12 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
           </div>
 
           {/* ── Counts ───────────────────────────────────────────────── */}
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
+          {!area && <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-4">
             <CountTile value={fmtNum(day.residents)} label={t.truckMap.statResidents} tint="bg-paper" />
             <CountTile value={fmtNum(day.collected)} label={t.truckMap.statCollected} tint="bg-tint-green" dot={TRUCK_PIN_COLORS.collected} />
             <CountTile value={fmtNum(day.missed)}    label={t.truckMap.statMissed}    tint="bg-tint-red"   dot={TRUCK_PIN_COLORS.missed} />
-          </div>
-          {(showPct(day) || day.longMissed > 0) && (
+          </div>}
+          {!area && (showPct(day) || day.longMissed > 0) && (
             <p className="mt-3 text-sm font-bold">
               {showPct(day) && t.truckMap.pctCollected(pct(day))}
               {showPct(day) && day.longMissed > 0 && ' · '}
@@ -462,21 +385,30 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
           )}
 
           {/* ── Map: interactive for the newest day, PNG otherwise ───── */}
-          {livePins ? (
+          {mapPins ? (
             <>
+              {area && mapPins.pins.length === 0 && (
+                <p className="mt-4 rounded-2xl border-[3px] border-dashed border-ink/40 bg-muted px-4 py-4 text-center text-sm font-bold">
+                  {t.truckMap.areaNoPins}
+                </p>
+              )}
               <div
                 className="relative mt-4 h-[65vh] min-h-[340px] max-h-[640px] rounded-2xl border-[3px] border-ink overflow-hidden isolate"
                 style={{ boxShadow: 'var(--shadow-offset-4)' }}
               >
                 <MapErrorBoundary>
-                  <TruckPinsMap data={livePins} labels={pinLabels} />
+                  <TruckPinsMap data={mapPins} labels={pinLabels} area={areaBounds}>
+                    {area && <AreaOutlines config={config} area={area} />}
+                  </TruckPinsMap>
                 </MapErrorBoundary>
               </div>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-foreground/70">
                 <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.collected} />{t.truckMap.legendCollected}</span>
                 <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} />{t.truckMap.legendMissed}</span>
-                <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.legendLong(livePins.streakDays)}</span>
-                <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendBoundary}</span>
+                <span className="inline-flex items-center gap-1.5"><LegendDot color={TRUCK_PIN_COLORS.missed} ringed />{t.truckMap.legendLong(mapPins.streakDays)}</span>
+                {area
+                  ? <AreaLegend />
+                  : <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendBoundary}</span>}
               </div>
             </>
           ) : day.image && (

@@ -12,7 +12,7 @@ import type { WardCampaign } from './wardCampaigns';
 /**
  * Several GBA wards tracked together because they were one BBMP ward, so
  * residents may still go by the old ward's limits. The page then covers all of
- * them and shows maps only, no numbers. The backend must list the same wards as
+ * them and leaves out the numbers. The backend must list the same wards as
  * `extraWards` of this one in MAP_WARDS, so its pickup map includes them.
  */
 export interface WardArea {
@@ -37,8 +37,8 @@ export interface WardDashboard {
    */
   pctUntil?: string;
   /**
-   * Last day whose stored map can be picked. After it only the newest day is
-   * shown, live from its pins; days in between aren't offered.
+   * Last day whose stored map can be picked; omit to offer them all. After it
+   * only the newest day is shown, live from its pins; days in between aren't.
    */
   archiveUntil?: string;
   /** Set for a dashboard that covers a former BBMP ward. */
