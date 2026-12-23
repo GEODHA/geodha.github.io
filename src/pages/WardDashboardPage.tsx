@@ -1,12 +1,11 @@
 // /dashboard/:slug — ward dashboard (e.g. bscc-31, Kasavanahalli). Reached by
 // direct URL only. Two tabs (?tab=blackspots selects the second):
 //
-// • Wet waste pickup — the daily snapshot published at 22:00 IST by the app
-//   backend: day documents in geodha_public_truck_maps (counts + PNG) and the
-//   newest day's pins in geodha_public_truck_map_pins. The newest day is an
-//   interactive map; earlier days (or a pins mismatch) show the stored PNG.
-//   ?day=YYYY-MM-DD picks an earlier day. "% collected" is hidden after
-//   `pctUntil`. Below it, the campaign summary when the ward has one.
+// • Wet waste pickup — published at 22:00 IST by the app backend. The newest
+//   day is an interactive map drawn from its pins (geodha_public_truck_map_pins,
+//   overwritten nightly). Campaign days up to `archiveUntil` show their stored
+//   PNG (geodha_public_truck_maps). ?day=YYYY-MM-DD picks one of those.
+//   "% collected" is hidden after `pctUntil`. Below it, the campaign summary when the ward has one.
 // • Blackspots — live GEODHA app reports focused on the ward, with neighbouring
 //   wards for context: the ward's waste report numbers (daily snapshot from
 //   geodha_public_stats/reports), a map, and a carousel of large spots.
@@ -54,7 +53,11 @@ import { cn } from '@/lib/utils';
 type Tab = 'wet-waste' | 'blackspots';
 
 const OLD_WARD_COLOR = '#7c3aed';
-const NO_PINS: TruckMapPins = { dateKey: '', streakDays: 4, boundary: [], pins: [] };
+const NO_PINS: TruckMapPins = {
+  dateKey: '', reports: 0, residents: 0, collected: 0, missed: 0, longMissed: 0, streakDays: 4, generatedAt: null, boundary: [], pins: [],
+};
+/** Pins older than this many days mean the nightly job has stopped, so they aren't shown as the live day. */
+const LIVE_MAX_AGE_DAYS = 3;
 
 const ARCHIVO = { fontFamily: "'Archivo', sans-serif" };
 
@@ -63,6 +66,9 @@ const todayIST = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkat
 
 /** A dateKey is a calendar day, not an instant — format it in UTC so it never shifts. */
 const dayDate = (dateKey: string) => new Date(`${dateKey}T00:00:00Z`);
+
+/** Whole days from a dateKey to today in Bengaluru. */
+const daysAgo = (dateKey: string) => Math.round((dayDate(todayIST()).getTime() - dayDate(dateKey).getTime()) / 86_400_000);
 
 const fileSize = (bytes: number) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -316,9 +322,11 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
 
   // Daily snapshot: fetch once per page view, never poll. Re-runs replace a
   // day's image URL, so nothing is kept past this page view.
-  const { data: days = [], isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['truckMaps', config.wardKey],
-    queryFn: () => fetchTruckMaps(config.wardKey),
+  const archiveUntil = config.archiveUntil ?? '';
+  const { data: archive, isLoading: archiveLoading, isError, refetch, isFetching } = useQuery({
+    queryKey: ['truckMaps', config.wardKey, archiveUntil],
+    queryFn: () => fetchTruckMaps(config.wardKey, archiveUntil),
+    enabled: archiveUntil !== '',
     retry: 1,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -332,13 +340,15 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
+  const isLoading = archiveLoading || pinsLoading;
+  // Newest first: the live day, then the stored ones.
+  const live = pins && pins.dateKey > archiveUntil && daysAgo(pins.dateKey) <= LIVE_MAX_AGE_DAYS ? pins : null;
+  const days = useMemo<TruckMapDay[]>(() => [
+    ...(live ? [{ ...live, wardKey: config.wardKey, wardName, image: null }] : []),
+    ...(archive ?? []),
+  ], [live, archive, config.wardKey, wardName]);
   const day = days.find((d) => d.dateKey === searchParams.get('day')) ?? days[0];
-  const isLatest = day != null && day === days[0];
-  // Newest day is interactive only when the pins are for that same day;
-  // otherwise (re-run in progress, pins missing/unreadable) show its PNG.
-  const livePins = isLatest && pins && pins.dateKey === day.dateKey ? pins : null;
-  const interactive = livePins != null;
-  const waitingForPins = isLatest && pinsLoading;
+  const livePins = day && !day.image ? live : null;
 
   const pickDay = (d: TruckMapDay) => {
     setSearchParams((p) => {
@@ -430,7 +440,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
               {t.truckMap.snapshotNote(fmtAltDate(day.dateKey))}
               {day.generatedAt && <> {t.truckMap.updated} {fmtUpdated(day.generatedAt)}.</>}
             </p>
-            {isLatest && day.dateKey !== todayIST() && (
+            {livePins && day.dateKey !== todayIST() && (
               <p className="mono-label mt-1 !text-[11px]">{t.truckMap.todayPending}</p>
             )}
           </div>
@@ -452,9 +462,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
           )}
 
           {/* ── Map: interactive for the newest day, PNG otherwise ───── */}
-          {waitingForPins ? (
-            <Skeleton className="mt-4 h-[65vh] min-h-[340px] max-h-[640px] w-full rounded-2xl" />
-          ) : livePins ? (
+          {livePins ? (
             <>
               <div
                 className="relative mt-4 h-[65vh] min-h-[340px] max-h-[640px] rounded-2xl border-[3px] border-ink overflow-hidden isolate"
@@ -471,7 +479,7 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
                 <span className="inline-flex items-center gap-1.5"><LegendLine color={TRUCK_PIN_COLORS.boundary} dashed />{t.truckMap.legendBoundary}</span>
               </div>
             </>
-          ) : (
+          ) : day.image && (
             <>
               <button
                 onClick={() => { setViewerOpen(true); trackEvent('truck_map_zoom', { ward: slug, date: day.dateKey }); }}
@@ -496,25 +504,27 @@ function WetWasteTab({ slug, config, wardName }: { slug: string; config: WardDas
             </>
           )}
 
-          {/* ── Download ─────────────────────────────────────────────── */}
+          {/* ── Download (stored maps only) ─────────────────────────── */}
           {/* Storage serves the PNG with Content-Disposition: attachment, so a plain link downloads it. */}
-          <a
-            href={day.image.url}
-            onClick={() => trackEvent('truck_map_download', { ward: slug, date: day.dateKey })}
-            className="mt-4 flex w-full sm:w-auto sm:inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-secondary text-secondary-foreground px-5 py-3 font-extrabold transition-transform active:translate-x-[2px] active:translate-y-[2px]"
-            style={{ boxShadow: 'var(--shadow-offset-3)' }}
-          >
-            <Download className="h-4 w-4" />
-            {t.truckMap.download}
-            {day.image.bytes > 0 && (
-              <span className="font-mono text-xs font-bold opacity-70">PNG, {fileSize(day.image.bytes)}</span>
-            )}
-          </a>
+          {day.image && (
+            <a
+              href={day.image.url}
+              onClick={() => trackEvent('truck_map_download', { ward: slug, date: day.dateKey })}
+              className="mt-4 flex w-full sm:w-auto sm:inline-flex items-center justify-center gap-2 rounded-full border-[2.5px] border-ink bg-secondary text-secondary-foreground px-5 py-3 font-extrabold transition-transform active:translate-x-[2px] active:translate-y-[2px]"
+              style={{ boxShadow: 'var(--shadow-offset-3)' }}
+            >
+              <Download className="h-4 w-4" />
+              {t.truckMap.download}
+              {day.image.bytes > 0 && (
+                <span className="font-mono text-xs font-bold opacity-70">PNG, {fileSize(day.image.bytes)}</span>
+              )}
+            </a>
+          )}
 
           <TruckMapExplainer streakDays={day.streakDays} />
 
-          {viewerOpen && !interactive && (
-            <MapViewer day={day} alt={alt} onClose={() => setViewerOpen(false)} />
+          {viewerOpen && day.image && (
+            <MapViewer image={day.image} alt={alt} onClose={() => setViewerOpen(false)} />
           )}
         </>
       )}
@@ -845,7 +855,7 @@ function LoadingSkeleton() {
  * Full-screen PNG viewer. Opens fitted to the screen; tap the image (or the
  * zoom button) for full resolution and pan by scrolling. Native pinch-zoom also works.
  */
-function MapViewer({ day, alt, onClose }: { day: TruckMapDay; alt: string; onClose: () => void }) {
+function MapViewer({ image, alt, onClose }: { image: NonNullable<TruckMapDay['image']>; alt: string; onClose: () => void }) {
   const { t } = useI18n();
   const [zoomed, setZoomed] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -882,7 +892,7 @@ function MapViewer({ day, alt, onClose }: { day: TruckMapDay; alt: string; onClo
     <div className="fixed inset-0 z-[9990] flex flex-col bg-black/95" role="dialog" aria-modal="true" aria-label={alt}>
       <div className="flex items-center justify-end gap-2 p-3 shrink-0">
         <a
-          href={day.image.url}
+          href={image.url}
           className="inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 text-white px-3 py-2 text-sm font-bold"
         >
           <Download className="h-4 w-4" /> {t.truckMap.download}
@@ -905,16 +915,16 @@ function MapViewer({ day, alt, onClose }: { day: TruckMapDay; alt: string; onClo
         onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
       >
         <img
-          src={day.image.url}
+          src={image.url}
           alt={alt}
-          width={day.image.width}
-          height={day.image.height}
+          width={image.width}
+          height={image.height}
           onClick={toggleAt}
           className={cn(
             'block bg-white',
             zoomed ? 'max-w-none cursor-zoom-out' : 'max-w-full max-h-full w-auto h-auto object-contain cursor-zoom-in',
           )}
-          style={zoomed ? { width: day.image.width, height: 'auto' } : undefined}
+          style={zoomed ? { width: image.width, height: 'auto' } : undefined}
         />
       </div>
     </div>,

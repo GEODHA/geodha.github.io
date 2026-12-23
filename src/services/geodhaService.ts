@@ -120,27 +120,29 @@ export interface TruckMapDay {
   missed:      number;
   longMissed:  number;
   streakDays:  number;
+  /** Stored PNG; null for the live day, which is drawn from its pins. */
   image: {
     url:      string;
     fileName: string;
     width:    number;
     height:   number;
     bytes:    number;
-  };
+  } | null;
   generatedAt: Date | null;
 }
 
 /**
- * The latest (up to 30) published days for a ward, newest first.
- * Throws if Firestore can't be reached, so callers can show an error state.
- * The query shape matches the backend's composite index — don't add filters.
+ * A ward's stored daily maps up to and including `until` (YYYY-MM-DD), newest
+ * first. Throws if Firestore can't be reached, so callers can show an error
+ * state. The query shape matches the backend's composite index (wardKey,
+ * dateKey desc) — don't filter on other fields.
  */
-export async function fetchTruckMaps(wardKey: string): Promise<TruckMapDay[]> {
+export async function fetchTruckMaps(wardKey: string, until: string): Promise<TruckMapDay[]> {
   const snap = await getDocs(query(
     collection(db, TRUCK_MAPS_COL),
     where('wardKey', '==', wardKey),
+    where('dateKey', '<=', until),
     orderBy('dateKey', 'desc'),
-    limit(30),
   ));
   return snap.docs.flatMap((d) => {
     const v = d.data();
@@ -179,7 +181,13 @@ export interface TruckMapPin {
 
 export interface TruckMapPins {
   dateKey:    string;
+  reports:    number;
+  residents:  number;
+  collected:  number;
+  missed:     number;
+  longMissed: number;
   streakDays: number;
+  generatedAt: Date | null;
   boundary:   [number, number][];
   pins:       TruckMapPin[];
 }
@@ -187,7 +195,7 @@ export interface TruckMapPins {
 /**
  * Pins for the newest published day (geodha_public_truck_map_pins/{wardKey},
  * replaced by each nightly run). Returns null if missing, malformed or
- * unreadable — callers fall back to that day's PNG.
+ * unreadable — callers then show only the stored days.
  */
 export async function fetchTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
   try {
@@ -207,7 +215,13 @@ export async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | 
   if (!v || typeof v.dateKey !== 'string' || !Array.isArray(v.pins) || !Array.isArray(v.boundary)) return null;
   return {
     dateKey:    v.dateKey,
+    reports:    v.reports ?? 0,
+    residents:  v.residents ?? 0,
+    collected:  v.collected ?? 0,
+    missed:     v.missed ?? 0,
+    longMissed: v.longMissed ?? 0,
     streakDays: v.streakDays ?? 4,
+    generatedAt: v.generatedAt instanceof Timestamp ? v.generatedAt.toDate() : null,
     boundary:   v.boundary
       .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
       .map((p: { lat: number; lng: number }) => [p.lat, p.lng] as [number, number]),

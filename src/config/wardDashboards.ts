@@ -36,12 +36,17 @@ export interface WardDashboard {
    * report only missed pickups, so collected shares aren't meaningful.
    */
   pctUntil?: string;
+  /**
+   * Last day whose stored map can be picked. After it only the newest day is
+   * shown, live from its pins; days in between aren't offered.
+   */
+  archiveUntil?: string;
   /** Set for a dashboard that covers a former BBMP ward. */
   area?: WardArea;
 }
 
 export const WARD_DASHBOARDS: Record<string, WardDashboard> = {
-  'bscc-31': { wardKey: 'South_31', wardNum: 216, nameHi: 'कसवनहल्ली', campaign: KASAVANAHALLI_CAMPAIGN, pctUntil: '2026-11-10' },
+  'bscc-31': { wardKey: 'South_31', wardNum: 216, nameHi: 'कसवनहल्ली', campaign: KASAVANAHALLI_CAMPAIGN, pctUntil: '2026-11-10', archiveUntil: '2026-11-30' },
   // Former BBMP ward 182 (Padmanabha Nagar) is now split between South 1 (41%
   // of its area), 6 (34%) and 2 (24%); every other ward has under 0.5%.
   'bscc-1': {
