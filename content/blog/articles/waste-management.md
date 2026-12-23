@@ -1,69 +1,77 @@
 ---
-title: Waste Management
+title: "Cleaner Cities: What Works, and What You Can Do"
 date: 2026-01-07T08:22:55.000Z
-summary: Ideas for cleaner cities — learning from Indore, Tirumala and Singapore, innovations worth trying, and what government and you can do.
+updated: 2026-12-23T10:00:00.000Z
+summary: Why reliable collection comes first, how four-stream segregation works, and practical ideas for homes, businesses and government.
 cover: /blog-media/waste-management.jpg
-cover_alt: Waste sorting bins
+cover_alt: A painted symbol of a person dropping litter into a bin
 authors:
   - GEODHA Team
 tags:
   - Waste & Infrastructure
-featured: false
+featured: true
+panel: leaf
 ---
 
-### 💡 Mindset Shift
+> A clean city starts when we care beyond our compound walls.
 
-> "A clean city starts when we care beyond our compound walls."
+Most of us keep our homes spotless. The trouble begins at the gate, where waste becomes somebody else's job. This is a short guide to what helps on both sides of that gate.
 
-Think about your street, your neighborhood—not just your house. Many problems fester because of a "not my problem" mindset. True change begins with collective responsibility.
+## Collection comes first
 
-### 🌍 Learn From Model Cities
+It's hard to ask people to segregate when they can't be sure the truck will come. Wet waste can't wait, and a missed pickup often ends up on a street corner.
 
-**Waste management doesn't need extraordinary innovation—it needs discipline, learning, and execution.**
+In Kasavanahalli, 90 residents tracked this together. The share of daily check-ins saying wet waste was collected rose from 19% (21 to 31 October 2026) to 93% (4 to 10 November), after a new contractor started on 4 November. These are answers from residents who chose to take part, not a survey of every home. [See the maps](/dashboard/bscc-31).
 
-Copying solutions from low-density western cities may not always work. Instead, we can look at successful high-density models:
+## Sort into four streams
 
-- **Indore** – India's cleanest city through citizen participation and strict enforcement.
-- **Tirumala** – Maintains high cleanliness and waste segregation through structured practices.
-- **Singapore** – Global benchmark for urban cleanliness, hygiene laws, and public discipline.
+India's Solid Waste Management Rules 2026 have been in force since 1 April 2026. They ask every home to separate waste into four streams ([Press Information Bureau](https://pib.gov.in/PressReleasePage.aspx?PRID=2219676)):
 
-### 💡 Innovative Ideas
+| Stream | What goes in |
+|---|---|
+| **Wet** | Kitchen waste, vegetable and fruit peels, meat, flowers |
+| **Dry** | Plastic, paper, metal, glass, wood, rubber |
+| **Sanitary** | Used diapers, sanitary towels, tampons and condoms, securely wrapped |
+| **Special care** | Paint cans, bulbs, mercury thermometers, medicines |
 
-- **Black Soldier Fly Farming** for food waste (natural, efficient alternative to composting).
-- **Trash bag additives** (organic, pungent, safe) to keep animals from rummaging garbage.
-- **AC buses with sealed windows** to prevent passengers from littering roads.
-- **Buy-back schemes / loanable containers** to support a circular economy.
-- **Biodegradable coolers using coconut coir**.
-- **Improved food packaging** that's easy to recycle—tear guides, reusable outer bags.
-- **Food delivery platforms** should make disposable cutlery *optional* by default.
-- **Urban Forestry** – Trees play a vital role in managing heat and air quality.
+Three habits help a lot:
 
-### 🔧 What Government Can Do
+- **Segregate even if it isn't enforced where you live.**
+- **Rinse food containers** before they go in dry waste.
+- **Keep needles and blades out of every other stream.** Store them in a hard, closed container, because they can injure the people who handle your waste.
 
-- **Making public dustbins from recycled plastic** – poetic and practical.
-- **Nighttime waste management and transport to landfills** – avoids traffic, increases efficiency.
-- **Multilingual city waste guides** at airports & bus terminals for tourists/migrants.
-- **Managed incineration plants** – convert waste to energy, safely.
-- **Standardize signage and instructions** in public areas for waste segregation.
+## Learn from cities that have done it
 
-### 🙋 What YOU Can Do
+Indore, ranked India's cleanest city for eight years in a row until Navi Mumbai took the title in 2025-26, is known for sorted, door-to-door collection. Singapore combines strict rules with dependable services.
 
-- **Always segregate wet and dry waste** – even if not enforced in your area.
-- **Dispose of medical waste (e.g., syringes, bandaids)** in sealed, clearly marked bags.
-- **Rinse disposable food containers** before discarding—makes recycling possible.
-- **Collect plastic corners** and bundle them before throwing away.
-- **Convince your community** to install or upgrade dustbins.
-- **Cut down on single-use items**—reduce dependency on highly packaged foods.
-- **Support local groceries** over packaged, high-waste products.
+Copying another city rarely works as it is. What carries over is the discipline: do the basics every day, and keep doing them.
 
----
+Closer to home, read how [a QR code on the gate](/blog/fixing-garbage-with-a-simple-qr-code) helped households in and around Bengaluru see how well they were segregating.
 
-### 🌐 Vision for the Future
+## Ideas worth trying
 
-> GEODHA must inspire change. Cleaning after people isn't sustainable—awakening responsibility is.
+**At home and in your street**
 
-GEODHA aims to be more than just an app. It's a **people-powered movement**—for cleaner roads, uninterrupted utilities, and accountability. It aims to facilitate data analytics to raise awareness and implement broader level impact. It's time we worked towards a better society for all.
+- Compost wet waste, alone or with neighbours.
+- Buy loose produce from local shops, and cut down on single-use items.
+- Ask your residents' association what happens to sorted waste after pickup.
 
----
+**For businesses**
 
-This page is a work in progress. If you'd like to contribute, reach out at [contact@geodha.org](mailto:contact@geodha.org).
+- Make cutlery optional with food deliveries.
+- Offer buy-back programmes or returnable containers.
+- Design packaging that is easy to open cleanly and recycle.
+
+**For government**
+
+- Publish collection schedules, and make missed pickups easy to report.
+- Use the same signs and instructions in every public place.
+- Offer waste guides in several languages at airports, bus stands and railway stations.
+- Support local composting and biogas. Black soldier flies can also turn food waste into animal feed, though they need clean, unmixed food waste.
+- Keep incineration as a last resort for what can't be recycled.
+
+## Cleaning up isn't enough
+
+Cleaning up after people doesn't last on its own. Stopping waste at the source does more. And if a spot near you keeps filling up, [report it](/report) each time, because the pattern helps show the cause.
+
+Trying something in your building or ward? Tell us at [contact@geodha.org](mailto:contact@geodha.org).

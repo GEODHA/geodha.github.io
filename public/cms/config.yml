@@ -74,11 +74,30 @@ x-fields:
     required: false
     hint: "Comma-separated, e.g. Waste & Infrastructure, Bengaluru"
   featured: &featured
-    label: Feature at the top of the blog
+    label: Show under Key articles
     name: featured
     widget: boolean
     default: false
     required: false
+    hint: For pieces that stay useful for a long time. The post moves from Recent posts to a coloured panel.
+  panel: &panel
+    label: Key article panel style
+    name: panel
+    widget: select
+    required: false
+    options:
+      - { label: Dawn (sun and water), value: dawn }
+      - { label: Leaf (waste bins), value: leaf }
+      - { label: Sky (map and pin), value: sky }
+      - { label: Sun (connected people), value: sun }
+    hint: Only used when the post is shown under Key articles.
+  updated: &updated
+    label: Last updated
+    name: updated
+    widget: datetime
+    default: ""
+    required: false
+    hint: Fill this in when you substantially revise a published post. Leave the publish date as it is.
   draft: &draft
     label: Hide from the live site
     name: draft
@@ -102,7 +121,7 @@ collections:
     view_filters:
       - { label: Featured, field: featured, pattern: true }
       - { label: Hidden, field: draft, pattern: true }
-    fields: [*title, *date, *summary, *cover, *cover_alt, *authors, *tags, *featured, *draft, *body]
+    fields: [*title, *date, *updated, *summary, *cover, *cover_alt, *authors, *tags, *featured, *panel, *draft, *body]
 
   - name: newsletters
     label: Newsletters
@@ -124,6 +143,38 @@ collections:
       - *authors
       - *tags
       - *featured
+      - *panel
+      - *draft
+      - *body
+
+  - name: updates
+    label: Updates
+    label_singular: Update
+    description: Short news, and posts we also share on social media.
+    folder: content/blog/updates
+    create: true
+    slug: "{{slug}}"
+    preview_path: "blog/{{slug}}"
+    summary: "{{title}} · {{date | date('D MMM YYYY')}}"
+    sortable_fields: [date, title]
+    fields:
+      - *title
+      - *date
+      - *summary
+      - *cover
+      - *cover_alt
+      - label: Link to the social post
+        name: link
+        widget: string
+        required: false
+        pattern: ['^https?://.+', 'Must start with https://']
+      - label: Posted on
+        name: platform
+        widget: select
+        required: false
+        options: [LinkedIn, Instagram, Reddit, X, YouTube]
+      - *authors
+      - *tags
       - *draft
       - *body
 
@@ -140,6 +191,7 @@ collections:
     fields:
       - *title
       - *date
+      - *updated
       - *summary
       - *cover
       - *cover_alt
@@ -158,5 +210,33 @@ collections:
       - *authors
       - *tags
       - *featured
+      - *panel
       - *draft
       - *body
+
+  - name: resources
+    label: Key resources (PDFs)
+    label_singular: Resource
+    description: Guides, charts and reports shown at the bottom of the blog page, with a preview and a download button.
+    folder: content/resources
+    create: true
+    slug: "{{slug}}"
+    preview_path: blog
+    summary: "{{title}} · {{kind}}"
+    sortable_fields: [date, title]
+    editor: { preview: false }
+    fields:
+      - *title
+      - *summary
+      - { label: Type, name: kind, widget: select, options: [Guide, Chart, Poster, Toolkit, Report, Slides], default: Guide }
+      - { label: Document date, name: date, widget: datetime }
+      - label: PDF file
+        name: file
+        widget: file
+        allow_multiple: false
+        media_folder: /public/resources
+        public_folder: /resources
+        hint: Upload a PDF, ideally under 10 MB so it opens quickly on phones.
+      - { label: File size, name: size, widget: string, required: false, hint: "e.g. 2.1 MB" }
+      - { label: Language, name: language, widget: string, required: false, default: English }
+      - *draft

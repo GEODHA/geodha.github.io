@@ -29,7 +29,7 @@ GEODHA is a civic accountability platform piloting in Bengaluru, India. The webs
 | `/dashboard/bscc-1` | Padmanabhanagara (Bengaluru South, ward 1), same two tabs, reached by direct URL only. Covers the three GBA wards that former BBMP ward 182 was split into (South 1, 2 and 6; `area` in `src/config/wardDashboards.ts`): their reports are merged on one map, with the old ward's outline. No numbers while reports are few; every stored day can be picked, as PNG. The pickup map stays empty until the app backend publishes them, as one combined map under `South_1` (`MAP_WARDS` in its `functions/src/truck/maps/publish.ts`). |
 | `/data` | Data & analysis — open burning × vulnerable communities |
 | `/report` | Report a Problem — mobile-optimised form |
-| `/blog` | Blog — articles, newsletters and case studies from `content/blog/` (filters `?type=`, `?tag=`); posts at `/blog/<slug>` with share links and Giscus comments; RSS at `/blog/rss.xml`. Team edits posts in Decap CMS at `/cms/` (GitHub login). See [docs/BLOG.md](docs/BLOG.md). |
+| `/blog` | Blog — contribute banner, recent posts and key articles; articles, newsletters, updates and case studies from `content/blog/` (filters `?type=`, `?tag=`); posts at `/blog/<slug>` with share links and Giscus comments; RSS at `/blog/rss.xml`. Team edits posts in Decap CMS at `/cms/` (GitHub login). See [docs/BLOG.md](docs/BLOG.md). |
 | `/map` | Legacy map/reports view — preserved |
 | `/jalandhar` | Jalandhar (Punjab) city data page — live report map, size/status filters, Punjab-wide counts, large-spot and before/after cleanup carousels. Defaults to Hindi. |
 | `/about` | About GEODHA |

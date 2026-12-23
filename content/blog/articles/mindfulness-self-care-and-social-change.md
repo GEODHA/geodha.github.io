@@ -3,19 +3,20 @@ title: Mindfulness, Self-Care and Social Change
 date: 2026-01-07T09:15:24.000Z
 summary: When the chaos feels too loud, the first step isn't outward. It's inward. How change begins with self, and simple practices to have more energy to tackle social issues.
 authors:
-  - Pratul V
+  - Pratul Venkatesh
 tags:
   - Mindfulness & Mental Health
 featured: true
+panel: dawn
 ---
 
-### *When the chaos feels too loud, the first step isn't outward. It's inward.*
+*When the chaos feels too loud, the first step isn't outward. It's inward.*
 
 Read this guide on how change begins with self, and simple practices to have more energy to tackle social issues.
 
 ---
 
-#### Does trying to "change the world" feel… impossible?
+## Does trying to "change the world" feel… impossible?
 
 For a lot of people, there may simply be too much going on in their lives to have the space to think about social or environmental causes. Other times it can feel like a lost cause trying to change people's poor habits. Seeing news of various crises can feel daunting and overwhelming — a relentless scroll through what's broken.
 
@@ -23,7 +24,7 @@ But is it all hopeless?
 
 ---
 
-#### Social change requires a certain energy.
+## Social change requires a certain energy.
 
 This is the energy that keeps you from burning out, that gives you the persistence to communicate and advocate for issues, and to act with clarity rather than frustration.
 
@@ -31,7 +32,7 @@ Mindfulness practices can help provide this energy.
 
 ---
 
-#### The Two Minds
+## The Two Minds
 
 Before diving into practices, it helps to understand why mindfulness works at all.
 
@@ -41,7 +42,7 @@ Scientific research supports this. Studies show that regular meditation grows gr
 
 ---
 
-#### One of the best practices is Meditation.
+## One of the best practices is Meditation.
 
 Meditation strengthens the higher mind. It provides clarity amidst the bustle and chaos of daily life, and reduces anxiety, fear, and other negative emotions over time. No other practice tames the mind more effectively.
 
@@ -53,13 +54,13 @@ If sitting in silence feels like facing a void, try using sound (mantra chanting
 
 ---
 
-#### We also get energy from nature.
+## We also get energy from nature.
 
 Spending time outdoors is one of the simplest and most underrated rechargers. This can mean getting some sunlight, visiting a clean lake for fresh air, or just walking barefoot on grass.
 
 ---
 
-#### If all of this feels hard, begin with simpler practices.
+## If all of this feels hard, begin with simpler practices.
 
 You don't need to jump straight into deep meditation. Start where you are:
 
@@ -74,13 +75,13 @@ You don't need to jump straight into deep meditation. Start where you are:
 
 ---
 
-#### A common trap: doom-scrolling.
+## A common trap: doom-scrolling.
 
 A prevalent form of stress relief today — one affecting all generations — is doom-scrolling. It creates a vicious cycle: shortened attention spans, a constant sense of overwhelm, and temporary distraction without any real relief. Short-form video provides a quick escape but does nothing to address the underlying stress. Recognising this pattern is the first step to breaking it.
 
 ---
 
-#### Recharged and empowered, you may just find the energy to begin.
+## Recharged and empowered, you may just find the energy to begin.
 
 Consider this example: for the problem of littering, cleanups are essential — but without education and awareness, the same habits repeat. Sustained changemaking requires the ability to communicate, to persist, to teach with patience rather than frustration.
 
@@ -88,6 +89,6 @@ Mindfulness gives you that. It's what allowed a simple household conversation ab
 
 ---
 
-#### At GEODHA, we're building tools to solve civic issues with data.
+## At GEODHA, we're building tools to solve civic issues with data.
 
 We raise awareness on challenges *and* solutions, toward long-lasting and sustained impact. Because data without the human energy to act on it changes nothing.

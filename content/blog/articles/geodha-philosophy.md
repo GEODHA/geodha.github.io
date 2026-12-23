@@ -1,71 +1,71 @@
 ---
-title: GEODHA Philosophy
+title: The GEODHA Philosophy
 date: 2026-01-07T08:47:04.000Z
-summary: Individuals, organizations and governments are all equally responsible for the challenges around us. Why change starts with self, and what Bengaluru should prioritise.
+updated: 2026-12-23T10:00:00.000Z
+summary: Government carries more of the responsibility for our cities, but nobody can fix them alone. What we believe, and what I've changed my mind about.
 cover: /blog-media/geodha-philosophy.jpg
-cover_alt: City street scene
+cover_alt: A group of people stacking their hands together
 authors:
   - Pratul Venkatesh
 tags:
-  - FAQ
-featured: false
+  - About GEODHA
+featured: true
+panel: sun
 ---
 
-During GEODHA's market research, interviewees were asked: "Who do you think is the most responsible for the challenges we see around us—individuals, organizations, or the government?" Responses varied, but tallying the responses showed that on average, everyone- individuals, government, organizations- all are equally responsible! Addressing societal issues requires conscious effort from all sides: individuals must practice mindful waste disposal, organizations should invest in sustainable solutions, and governments need to upgrade infrastructure.
+Who is responsible for the problems we see on our streets?
 
-### *Starting Change with Self*
+When I was starting the project that became GEODHA, I asked people exactly that. In 12 early interviews, people spread responsibility across everyone: government, companies, community groups and individuals. Government got the largest share, about twice that of any other group. My own experience says the same. Government carries more of the responsibility, but nobody can fix this alone.
 
-#### Personal Growth and Mindfulness
+It was a small group, so I don't treat it as proof. But the idea still guides us: most of the responsibility was placed on everyone together.
 
-In the midst of the daily chaos and hustle and bustle of cities, investing in mindfulness practices helps us be more calm, and to have a clear mind to be able to handle challenges in life.
+## Change starts with self
 
-Read more on meditation and mindfulness practices: [Mindfulness, Self-Care and Social Change](/blog/mindfulness-self-care-and-social-change).
+My family used to throw all our waste into one bin, even though we knew about segregation. I introduced sorting at home. It took persistence, but over time everyone became more conscious, and an idea we had ignored became a household habit.
 
-By improving our mental health, we process information better and with more clarity. We find more time and mental space to be engaged in fulfilling activities. We find the energy to be able to start making change and improve our lives. For example, my family initially discarded all waste together despite knowing about segregation. Through persistence and mindfulness, I introduced proper waste sorting. Over time, everyone became more conscious, making a previously ignored idea into a household habit.
+Persistence takes energy, which is why we write about looking after yourself on a blog about garbage. Read more in [Mindfulness, Self-Care and Social Change](/blog/mindfulness-self-care-and-social-change).
 
-#### Collective Effort for Sustainable Development
+## But it can't end there
 
-India's large and densely interconnected society requires investments at all levels for sustainable progress. No solution works in isolation. For example, vehicles from different regions with varying emission regulations still contribute to Bangalore's air pollution. Every city relies on the flow of natural resources from towns, and towns rely on villages. Villages and towns depend on urban centers for economic opportunities.
+A family can segregate perfectly and still find that the truck didn't come. Personal habits add up only when the system around them works.
 
-### *What Can Individuals Do?*
+- **Government** provides reliable collection, applies the rules fairly and shares information openly.
+- **Companies** cut waste at the source, for example with buy-back programmes for containers.
+- **Community groups** connect people and keep the effort going.
+- **Individuals** segregate, report what they see and bring their neighbours along.
 
-- One can donate to, volunteer for, or support charities promoting higher quality lifestyle (education, healthcare, food, etc) especially in rural and non-urban areas.
-- Invest in mindfulness practices for self and share about it to others.
-- Participate in community discussions that can inspire change and advocate for policy improvements.
+Cities don't stand alone either. They rely on towns and villages, and towns and villages rely on them. No solution works in isolation.
 
-### GEODHA: A Platform for Collective Action
+## What I've changed my mind about
 
-GEODHA aims to build a community where discussions and data spark ideas, and show how small actions can lead to meaningful change.
+**Doing everything at once.** I wanted to work on every civic issue. Now I'd say: pick one problem, go deep, and design for collaboration. For us, that problem is waste.
 
-#### CHANGE IS POSSIBLE.
+**Whether people care.** I used to think that as a society we just don't care enough. After more time on the ground, I think many people do care. They're worn out by systems that don't respond.
 
-Often I'd come across people who would comment "India is like this. Get used to it"
+**Incineration.** I once thought burning waste was the best answer. I no longer do. The best place to stop waste is at the source, and then to segregate at home. Incineration should be a last resort for what can't be recycled.
 
-However there are many Indian cities that have already developed and implemented urban plannings solutions well such as Indore for cleanliness and waste segregation, Chandigarh, Tirumala, etc. It is possible.
+## Data for action, awareness and accountability
+
+A complaint on its own is easy to lose. When reports are open and on a map, everyone can see where the problems are, each one can reach the authority responsible, and what was promised can be compared with what's on the street.
+
+This isn't about blame. When a place gets cleaned, that should be just as visible.
+
+## "India is like this. Get used to it."
+
+I've heard this many times. But Indore was ranked India's cleanest city for eight years in a row, until Navi Mumbai took the title in 2025-26. Two very different cities have now shown that it's possible.
 
 https://youtu.be/IfPYcfEM1Ck
 
-### Priorities for Bengaluru
+## What I'd like Bengaluru to prioritise
 
-1. **Restore & Secure the Water System**
-   - **Goal:** Ensure year-round water security, reduce flooding, and revive urban ecology.
-   - **Actions:**
-     - Protect & restore lakes, drains, and buffer zones.
-     - Scale rainwater harvesting, groundwater recharge, and stormwater capture.
-     - Expand wastewater recycling for non-potable uses.
-2. **Build Integrated, Multi-Modal Transit**
-   - **Goal:** Cut congestion, improve mobility, and shift trips to sustainable modes.
-   - **Actions:**
-     - Integrate Metro, high-quality BRT, and feeder bus services.
-     - Implement bus priority lanes, unified fares, and last-mile walking/cycling links.
-     - Apply parking and congestion management to support mode shift.
-3. **Strengthen Urban Resilience & Liveability**
-   - **Goal:** Reduce climate risk, improve public health, and enhance public space.
-   - **Actions:**
-     - Expand green corridors and floodable parks for drainage & cooling.
-     - Upgrade solid waste management with segregation, composting, and waste-to-energy.
-     - Establish strong cross-agency governance for land-use, drainage, and resilience planning.
+Waste is where we work, but it's tied to everything else.
 
----
+- **Waste:** dependable collection first, then segregation and local composting.
+- **Water:** protected lakes and drains, rainwater harvesting and water recycling.
+- **Getting around:** metro, buses, walking and cycling planned as one network.
+- **Public space:** green corridors and parks that cool the city and absorb heavy rain.
+- **Coordination:** agencies that plan together, so a new road isn't dug up again.
 
-This page is a work in progress. If you'd like to contribute, reach out at [contact@geodha.org](mailto:contact@geodha.org).
+## Where you come in
+
+Pick one thing: sort your waste this week, [report a spot](/report), [join a cleanup](/volunteer), or tell us what's working in your area at [contact@geodha.org](mailto:contact@geodha.org).

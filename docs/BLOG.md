@@ -1,21 +1,26 @@
 # GEODHA Blog
 
-The blog at **www.geodha.org/blog** holds three kinds of posts:
+The blog at **www.geodha.org/blog** holds four kinds of posts:
 
 | Type | Use it for | Folder |
 |---|---|---|
 | **Article** | Opinion pieces, explainers, guides, FAQs | `content/blog/articles/` |
 | **Newsletter** | Regular updates on what's happening at GEODHA (has an issue number) | `content/blog/newsletters/` |
+| **Update** | Short news, and posts also shared on social media (can link to the original post) | `content/blog/updates/` |
 | **Case study** | Stories of change on the ground, with location, partner and up to six headline numbers | `content/blog/case-studies/` |
 
 Each post is a Markdown file in the repo. The team writes and edits posts in **Decap CMS** at **www.geodha.org/cms/** and signs in with GitHub. Readers comment through **Giscus**, which stores comments in GitHub Discussions.
 
 ---
 
+**Key resources** are PDFs listed at the bottom of `/blog` with a preview and a download button. In the CMS, open **Key resources (PDFs)** and upload the file, ideally under 10 MB so it opens quickly on phones. On computers the preview opens on the page; on phones it opens in a new tab. Files live in `public/resources/` and their details in `content/resources/`. The repo is public, so an uploaded PDF can be opened by anyone even while its entry is hidden.
+
+---
+
 ## For writers
 
 1. Go to **https://www.geodha.org/cms/** and click **Login with GitHub**. You need write access to `GEODHA/geodha.github.io`, so ask an admin to add you.
-2. Pick **Articles**, **Newsletters** or **Case studies**, then **New …**
+2. Pick **Articles**, **Newsletters**, **Updates** or **Case studies**, then **New …**
 3. Fill in the title, publish date and a 1–2 sentence **summary**. The summary appears on blog cards and in WhatsApp, LinkedIn and X link previews, so make it count.
 4. Add a landscape **cover image** (about 1600×900) and describe it for screen readers.
 5. Write the body. To embed a YouTube video, paste its link on a line by itself.
@@ -24,7 +29,8 @@ Each post is a Markdown file in the repo. The team writes and edits posts in **D
 8. When it's ready, set it to **Ready** and click **Publish**. The site redeploys in about 2 minutes.
 
 Other options:
-- **Feature at the top of the blog** puts the post in the big card on `/blog`. The newest featured post wins.
+- **Show under Key articles** moves the post from *Recent posts* to a coloured panel lower on `/blog`. Use it for pieces that stay useful for a long time, and pick the colours with **Key article panel style**. The large panel is set by `KEY_ARTICLE_LEAD` in `src/config/blog.ts`.
+- **Last updated** shows an "Updated" date on the post. Fill it in after a substantial revision and leave the publish date alone.
 - **Hide from the live site** takes a published post down without deleting it.
 - **Tags** let readers filter (`/blog?tag=…`). Reuse existing tags where you can.
 
@@ -37,7 +43,7 @@ Images uploaded in the CMS are saved to `public/blog-media/`. Compress large ima
 | Post files | `content/blog/<type>/<slug>.md`. The file name is the URL slug. |
 | CMS config (fields, collections) | `public/cms/config.yml` |
 | Parsing (keep in sync with the CMS fields) | `src/lib/blogParse.ts` |
-| Pages | `src/pages/Blog.tsx` (index, `?type=` and `?tag=` filters) and `src/pages/BlogPost.tsx` |
+| Pages | `src/pages/Blog.tsx` (landing page: contribute banner, recent posts, key articles; `?type=` and `?tag=` filters) and `src/pages/BlogPost.tsx` |
 | Components | `src/components/blog/` |
 | Comments config | `src/config/blog.ts` |
 | Link-preview pages + RSS (build only) | `vite-plugins/blogStatic.ts` → `dist/blog/<slug>/index.html`, `dist/blog/rss.xml` |

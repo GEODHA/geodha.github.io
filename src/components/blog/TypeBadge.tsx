@@ -4,6 +4,7 @@ import { TYPE_LABELS, type PostType } from '@/lib/blog';
 const TONE: Record<PostType, string> = {
   article: 'bg-tint-blue',
   newsletter: 'bg-tint-yellow',
+  update: 'bg-tint-red',
   'case-study': 'bg-tint-green',
 };
 

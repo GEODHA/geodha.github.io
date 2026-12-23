@@ -12,12 +12,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { parsePost, sortPosts, TYPE_LABELS, type Post } from '../src/lib/blogParse';
+import { parseFrontmatter, parsePost, sortPosts, TYPE_LABELS, type Post } from '../src/lib/blogParse';
 
 const SITE = 'https://www.geodha.org';
 const BLOG_TITLE = 'GEODHA Blog';
 const BLOG_DESC =
-  "Articles, newsletters and case studies on civic action, waste and cleaner cities — what we're learning and what's changing.";
+  "Articles, newsletters, updates and case studies on civic action, waste and cleaner cities — what we're learning and what's changing.";
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -144,6 +144,7 @@ export default function blogStatic(): Plugin {
           headline: p.title,
           description: p.summary,
           datePublished: p.date,
+          ...(p.updated ? { dateModified: p.updated } : {}),
           author: p.authors.map((name) => ({ '@type': name === 'GEODHA Team' ? 'Organization' : 'Person', name })),
           publisher: { '@type': 'Organization', name: 'GEODHA', url: SITE },
           mainEntityOfPage: url,
@@ -169,6 +170,24 @@ export default function blogStatic(): Plugin {
 
       fs.writeFileSync(path.join(blogDir, 'rss.xml'), rss(posts));
       console.log(`[blog] wrote ${posts.length} post pages + rss.xml`);
+    },
+  };
+}
+
+/**
+ * Leaves hidden drafts out of the built JavaScript. The app filters them from
+ * its pages anyway, but their text would otherwise still ship to visitors.
+ */
+export function omitDrafts(): Plugin {
+  return {
+    name: 'geodha-omit-drafts',
+    apply: 'build',
+    enforce: 'pre',
+    load(id) {
+      const [file, query] = id.split('?');
+      if (query !== 'raw' || !/\/content\/.+\.md$/.test(file.replace(/\\/g, '/'))) return;
+      const { data } = parseFrontmatter(file, fs.readFileSync(file, 'utf8'));
+      if (data.draft === true) return `export default ${JSON.stringify('---\ndraft: true\n---\n')}`;
     },
   };
 }

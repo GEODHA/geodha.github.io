@@ -54,7 +54,7 @@ const Comments = ({ slug }: { slug: string }) => {
       ) : (
         <p className="rounded-xl border-2 border-dashed border-ink/40 p-4 text-sm text-muted-foreground">
           Comments are coming soon. Meanwhile, write to us at{' '}
-          <a className="font-semibold text-primary underline" href="mailto:contact@geodha.org">
+          <a className="font-semibold text-primary-strong underline" href="mailto:contact@geodha.org">
             contact@geodha.org
           </a>
           .

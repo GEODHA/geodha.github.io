@@ -19,4 +19,7 @@ export const GISCUS = {
 
 export const giscusEnabled = Boolean(GISCUS.repoId && GISCUS.categoryId);
 
+/** Slug of the post that gets the large panel under Key articles on /blog. */
+export const KEY_ARTICLE_LEAD = 'mindfulness-self-care-and-social-change';
+
 export const SITE_URL = 'https://www.geodha.org';

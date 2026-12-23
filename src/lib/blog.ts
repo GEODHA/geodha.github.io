@@ -2,10 +2,11 @@
 // Editors add and change these files through Decap CMS (/cms/), which commits
 // them to the repo; see docs/BLOG.md.
 
-import { parsePost, sortPosts, type Post, type PostType } from './blogParse';
+import { KEY_ARTICLE_LEAD } from '@/config/blog';
+import { parsePost, sortPosts, type Post } from './blogParse';
 
 export { TYPE_LABELS } from './blogParse';
-export type { Post, PostType } from './blogParse';
+export type { PanelStyle, Post, PostType } from './blogParse';
 
 const files = import.meta.glob('/content/blog/*/*.md', {
   query: '?raw',
@@ -23,8 +24,13 @@ export const posts: Post[] = sortPosts(
 
 export const getPost = (slug: string): Post | undefined => posts.find((p) => p.slug === slug);
 
-export const postsOfType = (type: PostType | 'all'): Post[] =>
-  type === 'all' ? posts : posts.filter((p) => p.type === type);
+/** Evergreen pieces shown as panels, with the configured lead first. */
+export const keyArticles: Post[] = posts
+  .filter((p) => p.featured)
+  .sort((a, b) => Number(b.slug === KEY_ARTICLE_LEAD) - Number(a.slug === KEY_ARTICLE_LEAD));
+
+/** Everything else, newest first. */
+export const recentPosts: Post[] = posts.filter((p) => !p.featured);
 
 export const formatPostDate = (iso: string): string =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
