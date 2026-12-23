@@ -1,7 +1,7 @@
-// Interactive wet waste pickup map for the newest published day: the ward
+// Interactive garbage pickup map for the newest published day: the ward
 // outline (dashed dark blue) and one dot per resident's answer — green for
-// collected, red for missed, with a thin red ring when missed `streakDays`+
-// days in a row. Tapping a dot shows its label, status and missed-day run.
+// collected, red for missed, amber for partly collected, with a thin red ring when missed `streakDays`+
+// days in a row. Tapping a dot shows its label, waste types and missed-day run.
 //
 // Positions are rounded (~11 m), so several residents can share a point.
 // Coincident dots are fanned out by a fixed pixel offset around their shared
@@ -12,11 +12,12 @@ import { MapContainer, TileLayer, Polygon, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import MapFitLimit from './MapFitLimit';
-import type { TruckMapPins } from '@/services/geodhaService';
+import type { PickupType, TruckMapPins } from '@/services/geodhaService';
 import { OSM_TILE_URL, OSM_ATTRIBUTION, OSM_MAX_ZOOM } from '@/config/mapConfig';
 
 export const TRUCK_PIN_COLORS = {
   collected: '#16a34a',
+  mixed:     '#f59e0b',
   missed:    '#dc2626',
   boundary:  '#1e3a8a',
 } as const;
@@ -28,6 +29,8 @@ export interface TruckPinsMapLabels {
   collected: string;
   missed:    string;
   daysInARow: (n: number) => string;
+  /** One line for the waste types collected or missed, on maps that cover every type. */
+  types: (status: 'collected' | 'missed', types: { type: PickupType; days: number }[]) => string;
 }
 
 const escapeHtml = (s: string) =>
@@ -72,19 +75,24 @@ function PinsLayer({ data, labels }: { data: TruckMapPins; labels: TruckPinsMapL
         const angle = (2 * Math.PI * j) / n - Math.PI / 2;
         const dx = Math.round(radius * Math.cos(angle));
         const dy = Math.round(radius * Math.sin(angle));
-        const missed = p.status === 'missed';
+        const missed = p.status !== 'collected';
         const ringed = missed && p.missedDays >= data.streakDays;
         const marker = L.marker([p.lat, p.lng], {
-          icon: dotIcon(missed ? TRUCK_PIN_COLORS.missed : TRUCK_PIN_COLORS.collected, ringed, dx, dy),
+          icon: dotIcon(TRUCK_PIN_COLORS[p.status], ringed, dx, dy),
           // Long-missed dots on top so their rings aren't hidden.
           zIndexOffset: ringed ? 1000 : missed ? 500 : 0,
           keyboard: true,
         });
-        const lines = [
-          p.label ? `<strong>${escapeHtml(p.label)}</strong>` : '',
-          missed ? labels.missed : labels.collected,
-          missed && p.missedDays >= 2 ? labels.daysInARow(p.missedDays) : '',
-        ].filter(Boolean);
+        const status = data.allWaste
+          ? [
+            p.collectedTypes.length > 0 ? labels.types('collected', p.collectedTypes.map((type) => ({ type, days: 0 }))) : '',
+            p.missedTypes.length > 0 ? labels.types('missed', p.missedTypes) : '',
+          ].map(escapeHtml)
+          : [
+            missed ? labels.missed : labels.collected,
+            missed && p.missedDays >= 2 ? labels.daysInARow(p.missedDays) : '',
+          ];
+        const lines = [p.label ? `<strong>${escapeHtml(p.label)}</strong>` : '', ...status].filter(Boolean);
         marker.bindPopup(
           `<div style="font-size:13px;line-height:1.4;overflow-wrap:anywhere">${lines.join('<br/>')}</div>`,
           { closeButton: false, minWidth: 140, maxWidth: popupMaxWidth, autoPanPadding: L.point(12, 12) },

@@ -109,6 +109,11 @@ export async function fetchReportStats(): Promise<ReportStats | null> {
 const TRUCK_MAPS_COL     = 'geodha_public_truck_maps';
 const TRUCK_MAP_PINS_COL = 'geodha_public_truck_map_pins';
 
+export const WASTE_TYPES = ['wet', 'dry', 'sanitary', 'reject'] as const;
+export type WasteType = typeof WASTE_TYPES[number];
+/** `unspecified`: the resident answered without picking a waste type. */
+export type PickupType = WasteType | 'unspecified';
+
 export interface TruckMapDay {
   wardKey:     string;
   wardName:    string;
@@ -120,6 +125,10 @@ export interface TruckMapDay {
   missed:      number;
   longMissed:  number;
   streakDays:  number;
+  /** Some waste collected, some missed. Always 0 when `allWaste` is false. */
+  mixed:       number;
+  /** Covers every waste type; false for maps about wet waste only (older days). */
+  allWaste:    boolean;
   /** Stored PNG; null for the live day, which is drawn from its pins. */
   image: {
     url:      string;
@@ -157,6 +166,8 @@ export async function fetchTruckMaps(wardKey: string, until?: string): Promise<T
       missed:     v.missed ?? 0,
       longMissed: v.longMissed ?? 0,
       streakDays: v.streakDays ?? 4,
+      mixed:      v.mixed ?? 0,
+      allWaste:   typeof v.mixed === 'number',
       image: {
         url:      v.image.url,
         fileName: v.image.fileName ?? '',
@@ -172,11 +183,15 @@ export async function fetchTruckMaps(wardKey: string, until?: string): Promise<T
 export interface TruckMapPin {
   lat:        number;
   lng:        number;
-  status:     'collected' | 'missed';
+  status:     'collected' | 'mixed' | 'missed';
   /** Street / landmark caption; may be empty. */
   label:      string;
   /** Consecutive missed days ending on dateKey (0 when collected). */
   missedDays: number;
+  /** Both empty on wet-waste-only maps. */
+  collectedTypes: PickupType[];
+  /** `days`: how many days in a row this type has been missed. */
+  missedTypes: { type: PickupType; days: number }[];
 }
 
 export interface TruckMapPins {
@@ -187,6 +202,8 @@ export interface TruckMapPins {
   missed:     number;
   longMissed: number;
   streakDays: number;
+  mixed:      number;
+  allWaste:   boolean;
   generatedAt: Date | null;
   boundary:   [number, number][];
   pins:       TruckMapPin[];
@@ -205,6 +222,22 @@ export async function fetchTruckMapPins(wardKey: string): Promise<TruckMapPins |
   }
 }
 
+/**
+ * The same map for one waste type: only residents who answered about it, coloured
+ * by what happened to that type.
+ */
+export function pinsForType(data: TruckMapPins, type: WasteType): TruckMapPins {
+  return {
+    ...data,
+    pins: data.pins.flatMap((p): TruckMapPin[] => {
+      const missed = p.missedTypes.filter((m) => m.type === type);
+      if (missed.length > 0) return [{ ...p, status: 'missed', collectedTypes: [], missedTypes: missed, missedDays: missed[0].days }];
+      if (p.collectedTypes.includes(type)) return [{ ...p, status: 'collected', collectedTypes: [type], missedTypes: [], missedDays: 0 }];
+      return [];
+    }),
+  };
+}
+
 async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
   const snap = await getDoc(doc(db, TRUCK_MAP_PINS_COL, wardKey));
   const v = snap.data();
@@ -217,6 +250,8 @@ async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
     missed:     v.missed ?? 0,
     longMissed: v.longMissed ?? 0,
     streakDays: v.streakDays ?? 4,
+    mixed:      v.mixed ?? 0,
+    allWaste:   typeof v.mixed === 'number',
     generatedAt: v.generatedAt instanceof Timestamp ? v.generatedAt.toDate() : null,
     boundary:   v.boundary
       .filter((p: { lat?: unknown; lng?: unknown }) => typeof p?.lat === 'number' && typeof p?.lng === 'number')
@@ -226,9 +261,11 @@ async function readTruckMapPins(wardKey: string): Promise<TruckMapPins | null> {
       .map((p: Record<string, unknown>) => ({
         lat:        p.lat as number,
         lng:        p.lng as number,
-        status:     p.status === 'collected' ? 'collected' : 'missed',
+        status:     p.status === 'collected' || p.status === 'mixed' ? p.status : 'missed',
         label:      typeof p.label === 'string' ? p.label : '',
         missedDays: typeof p.missedDays === 'number' ? p.missedDays : 0,
+        collectedTypes: Array.isArray(p.collectedTypes) ? p.collectedTypes : [],
+        missedTypes: Array.isArray(p.missedTypes) ? p.missedTypes : [],
       })),
   };
 }
